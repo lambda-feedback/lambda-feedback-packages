@@ -60,7 +60,7 @@ body:
     attributes:
       label: Version
       description: "Optional: the release tag or commit you installed from."
-      placeholder: "v0.3.0-rc.5"
+      placeholder: "v0.3.0-rc.6"
     validations:
       required: false
 
