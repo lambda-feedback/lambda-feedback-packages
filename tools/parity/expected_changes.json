@@ -648,6 +648,23 @@
    "value_latex": "10"
   }
  },
+ "quantity.parse|legacy|10 atomic_mass_unit": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 atomic_mass_unit",
+   "dimension": "(41513476723/25000000000)*10**3*mass/10**27",
+   "expanded_unit": "(41513476723/25000000000)*10**3*gram/10**27",
+   "latex": "10~\\mathrm{atomic_mass_unit}",
+   "messages": [],
+   "standard_unit": "gram",
+   "standard_value": "10*41513476723/25000000000000000000000000000000000",
+   "unit": "atomic_mass_unit",
+   "unit_factor": "41513476723/25000000000000000000000000000000000",
+   "unit_latex": "\\mathrm{atomic_mass_unit}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
  "quantity.parse|legacy|10 deg": {
   "reason": "units: angles in radians (radian = 1); degree is pi/180 (was 1/360 of a turn, inconsistent with angleminute)",
   "value": {
@@ -678,6 +695,40 @@
    "unit": "degree",
    "unit_factor": "pi/180",
    "unit_latex": "\\mathrm{degree}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|legacy|10 eV": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 electronvolt",
+   "dimension": "(801088317/500000000)*length**2*10**3*mass/(10**19*time**2)",
+   "expanded_unit": "(801088317/500000000)*metre**2*10**3*gram/(10**19*second**2)",
+   "latex": "10~\\mathrm{electronvolt}",
+   "messages": [],
+   "standard_unit": "gram*metre**2/second**2",
+   "standard_value": "10*801088317/5000000000000000000000000",
+   "unit": "eV",
+   "unit_factor": "801088317/5000000000000000000000000",
+   "unit_latex": "\\mathrm{electronvolt}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|legacy|10 electronvolt": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 electronvolt",
+   "dimension": "(801088317/500000000)*length**2*10**3*mass/(10**19*time**2)",
+   "expanded_unit": "(801088317/500000000)*metre**2*10**3*gram/(10**19*second**2)",
+   "latex": "10~\\mathrm{electronvolt}",
+   "messages": [],
+   "standard_unit": "gram*metre**2/second**2",
+   "standard_value": "10*801088317/5000000000000000000000000",
+   "unit": "electronvolt",
+   "unit_factor": "801088317/5000000000000000000000000",
+   "unit_latex": "\\mathrm{electronvolt}",
    "value": "10",
    "value_latex": "10"
   }
@@ -1155,6 +1206,23 @@
    "unit": "steradian",
    "unit_factor": "1",
    "unit_latex": "\\mathrm{steradian}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|legacy|10 u": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 atomic_mass_unit",
+   "dimension": "(41513476723/25000000000)*10**3*mass/10**27",
+   "expanded_unit": "(41513476723/25000000000)*10**3*gram/10**27",
+   "latex": "10~\\mathrm{atomic_mass_unit}",
+   "messages": [],
+   "standard_unit": "gram",
+   "standard_value": "10*41513476723/25000000000000000000000000000000000",
+   "unit": "u",
+   "unit_factor": "41513476723/25000000000000000000000000000000000",
+   "unit_latex": "\\mathrm{atomic_mass_unit}",
    "value": "10",
    "value_latex": "10"
   }
@@ -3123,6 +3191,23 @@
    "value_latex": "10"
   }
  },
+ "quantity.parse|natural|10 atomic_mass_unit": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 atomic_mass_unit",
+   "dimension": "(41513476723/25000000000)*10**3*mass/10**27",
+   "expanded_unit": "(41513476723/25000000000)*10**3*gram/10**27",
+   "latex": "10~\\mathrm{atomic_mass_unit}",
+   "messages": [],
+   "standard_unit": "gram",
+   "standard_value": "10*41513476723/25000000000000000000000000000000000",
+   "unit": "atomic_mass_unit",
+   "unit_factor": "41513476723/25000000000000000000000000000000000",
+   "unit_latex": "\\mathrm{atomic_mass_unit}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
  "quantity.parse|natural|10 deg": {
   "reason": "units: angles in radians (radian = 1); degree is pi/180 (was 1/360 of a turn, inconsistent with angleminute)",
   "value": {
@@ -3153,6 +3238,40 @@
    "unit": "degree",
    "unit_factor": "pi/180",
    "unit_latex": "\\mathrm{degree}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|natural|10 eV": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 electronvolt",
+   "dimension": "(801088317/500000000)*length**2*10**3*mass/(10**19*time**2)",
+   "expanded_unit": "(801088317/500000000)*metre**2*10**3*gram/(10**19*second**2)",
+   "latex": "10~\\mathrm{electronvolt}",
+   "messages": [],
+   "standard_unit": "gram*metre**2/second**2",
+   "standard_value": "10*801088317/5000000000000000000000000",
+   "unit": "eV",
+   "unit_factor": "801088317/5000000000000000000000000",
+   "unit_latex": "\\mathrm{electronvolt}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|natural|10 electronvolt": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 electronvolt",
+   "dimension": "(801088317/500000000)*length**2*10**3*mass/(10**19*time**2)",
+   "expanded_unit": "(801088317/500000000)*metre**2*10**3*gram/(10**19*second**2)",
+   "latex": "10~\\mathrm{electronvolt}",
+   "messages": [],
+   "standard_unit": "gram*metre**2/second**2",
+   "standard_value": "10*801088317/5000000000000000000000000",
+   "unit": "electronvolt",
+   "unit_factor": "801088317/5000000000000000000000000",
+   "unit_latex": "\\mathrm{electronvolt}",
    "value": "10",
    "value_latex": "10"
   }
@@ -3630,6 +3749,23 @@
    "unit": "steradian",
    "unit_factor": "1",
    "unit_latex": "\\mathrm{steradian}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|natural|10 u": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 atomic_mass_unit",
+   "dimension": "(41513476723/25000000000)*10**3*mass/10**27",
+   "expanded_unit": "(41513476723/25000000000)*10**3*gram/10**27",
+   "latex": "10~\\mathrm{atomic_mass_unit}",
+   "messages": [],
+   "standard_unit": "gram",
+   "standard_value": "10*41513476723/25000000000000000000000000000000000",
+   "unit": "u",
+   "unit_factor": "41513476723/25000000000000000000000000000000000",
+   "unit_latex": "\\mathrm{atomic_mass_unit}",
    "value": "10",
    "value_latex": "10"
   }
@@ -4374,6 +4510,23 @@
    "value_latex": "10"
   }
  },
+ "quantity.parse|strict_all|10 atomic_mass_unit": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 atomic_mass_unit",
+   "dimension": "(41513476723/25000000000)*10**3*mass/10**27",
+   "expanded_unit": "(41513476723/25000000000)*10**3*gram/10**27",
+   "latex": "10~\\mathrm{atomic_mass_unit}",
+   "messages": [],
+   "standard_unit": "gram",
+   "standard_value": "10*41513476723/25000000000000000000000000000000000",
+   "unit": "atomic_mass_unit",
+   "unit_factor": "41513476723/25000000000000000000000000000000000",
+   "unit_latex": "\\mathrm{atomic_mass_unit}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
  "quantity.parse|strict_all|10 deg": {
   "reason": "units: angles in radians (radian = 1); degree is pi/180 (was 1/360 of a turn, inconsistent with angleminute)",
   "value": {
@@ -4404,6 +4557,40 @@
    "unit": "degree",
    "unit_factor": "pi/180",
    "unit_latex": "\\mathrm{degree}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|strict_all|10 eV": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 electronvolt",
+   "dimension": "(801088317/500000000)*length**2*10**3*mass/(10**19*time**2)",
+   "expanded_unit": "(801088317/500000000)*metre**2*10**3*gram/(10**19*second**2)",
+   "latex": "10~\\mathrm{electronvolt}",
+   "messages": [],
+   "standard_unit": "gram*metre**2/second**2",
+   "standard_value": "10*801088317/5000000000000000000000000",
+   "unit": "eV",
+   "unit_factor": "801088317/5000000000000000000000000",
+   "unit_latex": "\\mathrm{electronvolt}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|strict_all|10 electronvolt": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 electronvolt",
+   "dimension": "(801088317/500000000)*length**2*10**3*mass/(10**19*time**2)",
+   "expanded_unit": "(801088317/500000000)*metre**2*10**3*gram/(10**19*second**2)",
+   "latex": "10~\\mathrm{electronvolt}",
+   "messages": [],
+   "standard_unit": "gram*metre**2/second**2",
+   "standard_value": "10*801088317/5000000000000000000000000",
+   "unit": "electronvolt",
+   "unit_factor": "801088317/5000000000000000000000000",
+   "unit_latex": "\\mathrm{electronvolt}",
    "value": "10",
    "value_latex": "10"
   }
@@ -5098,6 +5285,23 @@
    "unit": "steradian",
    "unit_factor": "1",
    "unit_latex": "\\mathrm{steradian}",
+   "value": "10",
+   "value_latex": "10"
+  }
+ },
+ "quantity.parse|strict_all|10 u": {
+  "reason": "physical_quantities: the electronvolt is exactly 1.602176634e-19 J (2019 SI) and the atomic mass unit 1.66053906892e-27 kg (CODATA 2022); were 1.60218e-19 J and 1.66054e-27 kg",
+  "value": {
+   "content": "10 atomic_mass_unit",
+   "dimension": "(41513476723/25000000000)*10**3*mass/10**27",
+   "expanded_unit": "(41513476723/25000000000)*10**3*gram/10**27",
+   "latex": "10~\\mathrm{atomic_mass_unit}",
+   "messages": [],
+   "standard_unit": "gram",
+   "standard_value": "10*41513476723/25000000000000000000000000000000000",
+   "unit": "u",
+   "unit_factor": "41513476723/25000000000000000000000000000000000",
+   "unit_latex": "\\mathrm{atomic_mass_unit}",
    "value": "10",
    "value_latex": "10"
   }

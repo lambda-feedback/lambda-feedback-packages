@@ -129,8 +129,8 @@ VERY_COMMON_UNITS: tuple[Unit, ...] = (
     Unit("metricton", "t", "(10**3*kilogram)", ("tonne",), ("tonnes",)),
     Unit("neper", "Np", "(1)", ("Neper",), ("nepers", "Nepers")),
     Unit("bel", "B", "((1/2)*2.30258509299405)", ("Bel",), ("bels", "Bels")),  # log(10) = 2.30258509299405
-    Unit("electronvolt", "eV", "(1.60218*10**(-19)*joule)", (), ("electronvolts",)),
-    Unit("atomic_mass_unit", "u", "(1.66054*10**(-27)*kilogram)", (), ("atomic_mass_units",)),
+    Unit("electronvolt", "eV", "(1.602176634*10**(-19)*joule)", (), ("electronvolts",)),
+    Unit("atomic_mass_unit", "u", "(1.66053906892*10**(-27)*kilogram)", (), ("atomic_mass_units",)),
     Unit("angstrom", "Å", "(10**(-10)*metre)", ("Angstrom", "Ångström"), ("angstroms", "Angstroms")),
 )
 
@@ -144,6 +144,7 @@ COMMON_UNITS: tuple[Unit, ...] = (
     Unit("astronomical_unit", "au", "(149597870700*metre)", (), ("astronomical_units",)),
     Unit("nautical_mile", "nmi", "(1852*metre)", (), ("nautical_miles", "nauticalmiles")),  # symbol from Wikipedia
     Unit("knot", "kn", "((1852/3600)*metre/second)", (), ("knots",)),  # symbol from Wikipedia
+    # A bare "da" is read as d (deci) + a (are), a deci-are of 10 m^2, not as the deca prefix on its own.
     Unit("are", "a", "(10**2*metre**2)", (), ("ares",)),
     Unit("hectare", "ha", "(10**4*metre**2)", (), ("hectares",)),
     Unit("bar", "bar", "(10**5*pascal)", (), ("bars",)),
@@ -169,7 +170,7 @@ IMPERIAL_UNITS: tuple[Unit, ...] = (
     Unit("gallon", "gal", "(0.00454609*metre**3)", (), ("gallons",)),
     Unit("ounce", "oz", "(28.349523125*gram)", (), ("ounces",)),
     Unit("pound", "lb", "(0.45359237*kilogram)", (), ("pounds",)),
-    Unit("stone", "st", "(6.35029318*kilogram)"),
+    Unit("stone", "st", "(6.35029318*kilogram)", (), ("stones",)),
 )
 
 AnyUnit = BaseUnit | Unit
