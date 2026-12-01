@@ -41,6 +41,9 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 
 ### Fixed
 
+- (since 0.3.0rc6) The electronvolt is exactly 1.602176634×10⁻¹⁹ J (since the 2019 SI redefinition); it was 1.60218×10⁻¹⁹ J. The atomic mass unit is 1.66053906892×10⁻²⁷ kg (CODATA 2022); it was 1.66054×10⁻²⁷ kg. With a tight tolerance, `1 eV` didn't match `1.602176634e-19 J`.
+- (since 0.3.0rc6) `stones` is recognised as the plural of `stone`. Before, `2 stones` wasn't read as a mass.
+- (since 0.3.0rc6) A bare `da` is documented and tested as a deci-are (d + a, 10 m²), not the deca prefix on its own. This is unchanged behaviour.
 - (since 0.3.0rc5) A value that is a list, with a unit, is converted value by value: `{1, 2} km`, `1,2~\mathrm{km}` (LaTeX), `plus_minus 2 km` and `\pm 2~\mathrm{km}` give `standard_values` of 1000 and 2000 (or −2000 and 2000). Before, the unit factor multiplied the list as a whole, and `parse_quantity` raised `QuantityParseError`.
 - The roentgen was converted as kelvin per kilogram; it is 2.58×10⁻⁴ C/kg (ampere·second per kilogram).
 - The imperial pint was 0.00056826 m³; it is 0.00056826125 m³, so that 8 pints make a gallon.

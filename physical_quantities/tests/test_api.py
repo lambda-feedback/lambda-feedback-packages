@@ -132,6 +132,27 @@ def _si_value(text):
     return value
 
 
+class TestUnitTableValues:
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            # Exact since the 2019 SI redefinition
+            ("1 eV", "1.602176634e-19 J"),
+            # CODATA 2022
+            ("1 u", "1.66053906892e-27 kg"),
+            ("2 stones", "12.70058636 kg"),
+            # A bare "da" is a deci-are, not the deca prefix
+            ("1 da", "10 m^2"),
+        ],
+    )
+    def test_value_in_si(self, text, expected):
+        value, expected_value = _si_value(text), _si_value(expected)
+        assert abs(value - expected_value) <= 1e-12 * abs(expected_value)
+
+    def test_stone_plural(self):
+        assert repr(parse_quantity("2 stones", QuantityParams())) == "PhysicalQuantity(value='2', unit='stone')"
+
+
 class TestDimensions:
     @pytest.mark.parametrize(
         "text, base_dimension",
