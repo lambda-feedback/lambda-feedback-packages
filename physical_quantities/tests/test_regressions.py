@@ -491,3 +491,14 @@ class TestUnicodeNotationInValues:
         quantity = parse_quantity(preprocess_quantity(expr, params), params)
         assert quantity.value_latex == latex
         assert abs(float(quantity.standard_values[0]) - expected) < 1e-9
+
+
+class TestPercentInValues:
+    @pytest.mark.parametrize(
+        "expr, value, unit",
+        [("74 %", Rational(37, 50), None), ("74%", Rational(37, 50), None), ("5 % m", Rational(1, 20), "metre")],
+    )
+    def test_value(self, expr, value, unit):
+        quantity = parse(expr)
+        assert simplify(quantity.standard_values[0] - value) == 0
+        assert (quantity.unit and quantity.unit.content_string()) == unit

@@ -55,6 +55,8 @@ The pipeline has three steps:
    operators (`−`, `×`, `÷`, `x²`, `e⁻ˣ`) are read as their ASCII forms,
    and so are roots (`√x`, `∛x`; without brackets the radicand is one number
    or name), vulgar fractions (`½`, and `1½` as a mixed number) and `∞`.
+   A `%` that ends a term is percent (`74%` is 37/50); between two terms it
+   is modulo (`7%3` is 1).
    Polar (phasor) notation `r∠θ` is `r*exp(I*θ)`, with the angle in radians,
    or in degrees if it ends in `°` (`5∠30°`). It works whether or not
    `complex_numbers` is set. In LaTeX, `parse_latex` reads
