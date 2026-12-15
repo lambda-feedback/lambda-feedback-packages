@@ -240,8 +240,29 @@ def transform_prefixes_to_standard(expr: str) -> str:
 _UNIT_START = frozenset(ascii_letters) | {"\u00b5", "\u03a9"}
 
 
+def _ends_number(expr: str, index: int) -> bool:
+    """Whether ``expr[:index]`` ends in a number (``5``, ``2.5``), not in a name such as ``x2``."""
+    start = index
+    while start > 0 and (expr[start - 1].isdecimal() or expr[start - 1] == "."):
+        start -= 1
+    if start == index:
+        return False
+    return start == 0 or not (expr[start - 1].isalpha() or expr[start - 1] == "_")
+
+
+def _may_start_prefix(expr: str, index: int) -> bool:
+    """Whether a prefix may start at ``index``: at the start of a word, or straight after a number (``5μm``)."""
+    if index == 0 or not (expr[index - 1].isalnum() or expr[index - 1] == "_"):
+        return True
+    return _ends_number(expr, index)
+
+
 def _replace_prefix(expr: str, alternative: str, name: str) -> str:
-    """``alternative`` as ``name`` where it starts a word and is followed (after any whitespace) by a letter."""
+    """``alternative`` as ``name`` where it may start a prefix and is followed (after any whitespace) by a letter.
+
+    It may start a prefix at the start of a word or straight after a number,
+    so ``5μm`` is ``5microm``, as glued as ``5km``, and ``5μ m`` is the same.
+    """
     pieces = []
     done = 0
     index = expr.find(alternative)
@@ -249,8 +270,7 @@ def _replace_prefix(expr: str, alternative: str, name: str) -> str:
         after = index + len(alternative)
         while after < len(expr) and expr[after].isspace():
             after += 1
-        starts_word = index == 0 or not (expr[index - 1].isalnum() or expr[index - 1] == "_")
-        if starts_word and after < len(expr) and expr[after] in _UNIT_START:
+        if _may_start_prefix(expr, index) and after < len(expr) and expr[after] in _UNIT_START:
             pieces += [expr[done:index], name]
             done = after
             index = expr.find(alternative, after)
