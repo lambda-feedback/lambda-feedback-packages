@@ -55,6 +55,7 @@ from sympy.utilities.exceptions import SymPyDeprecationWarning
 from ._safe_parse import MATH_NAMESPACE, TOO_DEEP_MESSAGE, check_evaluation_cost, check_input_length, safe_parse_expr
 from .conventions import apply_convention
 from .errors import ExpressionParsingError, SymbolAssumptionError
+from .numbers import starts_number
 from .params import ExpressionParams
 from .preprocessing import convert_angle_notation, convert_bracket_notation, create_expression_set, split_equation
 from .substitution import (
@@ -461,21 +462,13 @@ _LITERAL_PREFIX_LETTERS = frozenset("xXbBoO")
 _ASCII_DIGITS = frozenset("0123456789")
 
 
-def _starts_number(expr: str, index: int) -> bool:
-    """Whether a number written at ``index`` would start there, not continue a name or another number."""
-    if index == 0:
-        return True
-    previous = expr[index - 1]
-    return not (previous.isalnum() or previous in "_.")
-
-
 def _extra_zeros_end(expr: str, index: int) -> int:
     """The end of the extra leading zeros of a number starting at ``index``; ``index`` itself if it has none.
 
     The zeros (and ``_`` separators) before another digit are extra (``007``,
     ``0_7``), and all but the last of a run of zeros (``000``, ``00.5``).
     """
-    if expr[index] != "0" or not _starts_number(expr, index):
+    if expr[index] != "0" or not starts_number(expr, index):
         return index
     run_end = next((end for end in range(index, len(expr)) if expr[end] not in "0_"), len(expr))
     if expr[run_end : run_end + 1] in _ASCII_DIGITS:
@@ -508,7 +501,7 @@ def _starts_literal_prefix(expr: str, index: int) -> bool:
     """Whether a number starts at ``index`` with ``0`` and then ``x``, ``b`` or ``o`` (any case)."""
     if expr[index] != "0" or expr[index + 1 : index + 2] not in _LITERAL_PREFIX_LETTERS:
         return False
-    return _starts_number(expr, index)
+    return starts_number(expr, index)
 
 
 def _separate_literal_prefixes(expr: str) -> str:

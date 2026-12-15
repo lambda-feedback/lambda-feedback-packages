@@ -97,7 +97,7 @@ def scientific_notation_end(string: str, index: int = 0) -> int | None:
     return exponent_end if exponent_end > exponent_start else None
 
 
-def _starts_number(string: str, index: int) -> bool:
+def starts_number(string: str, index: int) -> bool:
     """Whether a number written at ``index`` would start there, not continue a name or another number."""
     if index == 0:
         return True
@@ -114,7 +114,7 @@ def scientific_notation_spans(string: str) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
     skip_to = 0
     for index in range(len(string)):
-        if index < skip_to or not _starts_number(string, index):
+        if index < skip_to or not starts_number(string, index):
             continue
         end = scientific_notation_end(string, index)
         if end is not None:
