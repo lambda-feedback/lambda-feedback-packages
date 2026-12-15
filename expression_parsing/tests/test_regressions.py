@@ -396,7 +396,7 @@ class TestNumberForms:
         assert not generate_arbitrary_number_pattern_matcher("1 2 3")("1" * 1000 + "x")
 
 
-@pytest.mark.parametrize(("response", "character"), [("√x", "√"), ("½", "½"), ("2∠x", "∠")])
+@pytest.mark.parametrize(("response", "character"), [("√x", "√"), ("½", "½")])
 def test_unreadable_characters_are_reported_as_unrecognised(response, character):
     # They used to fail as "A string or other literal is not allowed", which the learner didn't write.
     with pytest.raises(ExpressionParsingError, match=re.escape(f"Unrecognised character {character!r}")):

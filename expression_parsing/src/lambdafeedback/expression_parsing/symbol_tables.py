@@ -11,6 +11,15 @@ PLUS_MINUS = "plus_minus"
 MINUS_PLUS = "minus_plus"
 """The name ``∓`` is written as before it is expanded into both signs."""
 
+ANGLE_SIGN = "∠"
+"""Polar (phasor) notation: ``r∠θ`` is ``r*exp(I*θ)``."""
+DEGREE_SIGN = "°"
+"""Ending the angle of ``r∠θ``, it is in degrees (``5∠30°``)."""
+POLAR_RADIANS = "polar__radians"
+"""The name ``r∠θ`` is written as for parsing: ``polar__radians(r, θ)``."""
+POLAR_DEGREES = "polar__degrees"
+"""The name ``r∠θ°`` is written as for parsing: ``polar__degrees(r, θ)``."""
+
 
 class SymbolAliases(NamedTuple):
     """A canonical name and the other ways of writing it."""
