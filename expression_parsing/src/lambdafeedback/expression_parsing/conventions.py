@@ -16,6 +16,7 @@ from lambdafeedback.slr_parsing import (
 )
 
 from .errors import ExpressionParsingError
+from .numbers import scientific_notation_spans
 from .params import Convention, validate_convention
 
 
@@ -46,15 +47,33 @@ def convention_parser(convention: Convention) -> SLRParser:
     )
 
 
+# Private-use characters standing in for an exponent's sign, which the grammar would split at.
+_HIDE_SIGNS = str.maketrans({"-": "\ue000", "+": "\ue001"})
+_SHOW_SIGNS = str.maketrans({"\ue000": "-", "\ue001": "+"})
+
+
+def _hide_exponent_signs(expression: str) -> str:
+    """``expression`` with the sign of each scientific-notation exponent (``2e-3``) hidden from the grammar."""
+    pieces: list[str] = []
+    done = 0
+    for start, end in scientific_notation_spans(expression):
+        pieces += [expression[done:start], expression[start:end].translate(_HIDE_SIGNS)]
+        done = end
+    pieces.append(expression[done:])
+    return "".join(pieces)
+
+
 def apply_convention(expression: str, convention: Convention | None) -> str:
     """Rewrite ``expression`` with the convention's grouping made explicit (``None``: unchanged).
 
+    A number in scientific notation is one term: ``a/2e-3b`` is ``a/(2e-3b)``.
     Raises :class:`ExpressionParsingError` if ``expression`` can't be parsed (e.g. ``a/``).
     """
     if convention is None:
         return expression
     parser = convention_parser(convention)
     try:
-        return str(parser.parse(parser.scan(expression))[0].content_string())
+        tokens = parser.scan(_hide_exponent_signs(expression))
+        return str(parser.parse(tokens)[0].content_string()).translate(_SHOW_SIGNS)
     except SLRError as e:
         raise ExpressionParsingError(f"Failed to parse expression {expression!r}: {e}", expression=expression) from e

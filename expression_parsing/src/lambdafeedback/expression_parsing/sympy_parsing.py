@@ -41,7 +41,7 @@ from .substitution import (
     elementary_function_substitutions,
     greek_symbol_substitutions,
     sorted_substitutions,
-    substitute,
+    substitute_outside_numbers,
 )
 from .symbol_tables import EMBEDDABLE_FUNCTION_NAMES
 
@@ -368,12 +368,15 @@ def _parse_one(expr: str, config: SympyParsingConfig, transformations: tuple[Any
 
 
 def _substitute_names(expr: str, config: SympyParsingConfig) -> str:
-    """Pad unsplittable symbols and function names, and spell out Greek letters."""
+    """Pad unsplittable symbols and function names, and spell out Greek letters.
+
+    Numbers in scientific notation are left as written (see :func:`substitute_outside_numbers`).
+    """
     substitutions: list[Substitution] = [(name, f" {name} ") for name in config.unsplittable_symbols]
     substitutions += greek_symbol_substitutions(expr)
     if config.params.elementary_functions:
         substitutions += elementary_function_substitutions(expr)
-    return " ".join(substitute(expr, sorted_substitutions(substitutions)).split())
+    return " ".join(substitute_outside_numbers(expr, sorted_substitutions(substitutions)).split())
 
 
 def _evaluate(expr: str, config: SympyParsingConfig, transformations: tuple[Any, ...]) -> Basic:
