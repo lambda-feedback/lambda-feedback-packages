@@ -86,12 +86,6 @@ class TestParsing:
     def test_numbers_allowed_in_units(self, expr, unit):
         assert parse(expr).unit.content_string() == unit
 
-    @pytest.mark.parametrize("expr", ["2 °C", "20deg C", "5 degrees F", "3 ℃", "3 ℉"])
-    def test_celsius_and_fahrenheit_raise(self, expr):
-        # "2 °C" was read as 2 degree·coulomb.
-        with pytest.raises(QuantityParseError, match="Celsius or Fahrenheit"):
-            parse(expr)
-
     @pytest.mark.parametrize("expr", ["2 °", "10 deg", "10 degrees"])
     def test_plain_degrees_still_parse(self, expr):
         assert parse(expr).unit.content_string() == "degree"

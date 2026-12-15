@@ -26,7 +26,7 @@ from .errors import DisallowedUnitError, QuantityError, QuantityParseError
 from .params import MAX_INPUT_LENGTH, QuantityParams
 from .parser import Label, build_quantity_parser
 from .tags import QuantityTag
-from .text import disallowed_unit, mentions_celsius_or_fahrenheit, normalise_input
+from .text import disallowed_unit, normalise_input, write_temperature_scales_as_units
 
 logger = logging.getLogger(__name__)
 
@@ -223,7 +223,7 @@ def parse_quantity(expr: str, params: QuantityParams, name: str = "response") ->
 
     Raises :class:`QuantityParseError` if ``expr`` can't be read as a
     quantity (including a value SymPy can't parse, a number inside the unit,
-    a temperature in degrees Celsius or Fahrenheit, or input longer than
+    or input longer than
     :data:`MAX_INPUT_LENGTH`), :class:`DisallowedUnitError` (a
     :class:`QuantityParseError`) if it spells out a unit from a unit set not in
     ``params.unit_sets`` (``10 litre`` with only ``SI``), or
@@ -236,12 +236,9 @@ def parse_quantity(expr: str, params: QuantityParams, name: str = "response") ->
             expression=expr,
             name=name,
         )
-    if mentions_celsius_or_fahrenheit(expr):
-        raise QuantityParseError(
-            "Temperatures in degrees Celsius or Fahrenheit aren't supported; use kelvin.", expression=expr, name=name
-        )
     # Any whitespace (tabs, newlines, no-break and thin spaces) as one space; drop zero-width characters.
     text = normalise_input(expr, latex=params.is_latex)
+    text = write_temperature_scales_as_units(text)
     logger.debug("parse_quantity %r: normalised to %r", expr, text)
     if (disallowed := disallowed_unit(text, params.unit_sets)) is not None:
         word, unit = disallowed

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from functools import cache
 from string import ascii_letters
+from typing import NamedTuple
 
 from lambdafeedback.expression_parsing import UNICODE_OPERATORS
 
-from .data import ALL_UNITS, SI_PREFIXES, AnyUnit, units_in
+from .data import ALL_UNITS, CELSIUS_SYMBOL, FAHRENHEIT_SYMBOL, SI_PREFIXES, AnyUnit, units_in
 
 # Product signs as in expression parsing (·, ⋅, ∙, ×), and zero-width characters dropped.
 PRODUCT_SIGNS = str.maketrans(
@@ -53,32 +54,110 @@ def collapse_whitespace(text: str) -> str:
     return collapsed
 
 
-def mentions_celsius_or_fahrenheit(expr: str) -> bool:
-    """Whether ``expr`` has ``℃``, ``℉``, or ``°``/``deg``/``degree``/``degrees`` then ``C`` or ``F``.
+_DEGREE_MARKS = ("°", "^{\\circ}", "^\\circ", "\\degree", "degrees", "degree", "deg")
+"""Ways to write "degree" before a temperature scale's letter (where one starts another, the longer first)."""
+_SCALE_WORDS = (("Celsius", "C"), ("celsius", "C"), ("Fahrenheit", "F"), ("fahrenheit", "F"), ("C", "C"), ("F", "F"))
+"""A temperature scale written after a degree mark, and its letter."""
+_SCALE_SIGNS = {"℃": "C", "℉": "F"}
+_SCALE_SYMBOLS = {"C": CELSIUS_SYMBOL, "F": FAHRENHEIT_SYMBOL}
+"""Each scale's unit symbol."""
+_POLAR_MARKS = ("∠", "\\angle")
+_UNAMBIGUOUS_SYMBOLS = frozenset(_SCALE_SYMBOLS.values())
+"""Unit symbols that can't be a value's letters, so are checked against the selected unit sets."""
+_NO_SPACE_BEFORE_UNIT = " (*/"
 
-    Read as degree times coulomb (or farad) otherwise.
-    """
-    if "℃" in expr or "℉" in expr:
-        return True
 
-    def celsius_or_fahrenheit_at(index: int) -> bool:
-        while index < len(expr) and expr[index].isspace():
+class _ScaleMark(NamedTuple):
+    """A temperature scale written in the text (``°C``, ``degrees F``): where it starts and ends, and its letter."""
+
+    start: int
+    end: int
+    scale: str
+
+
+def _scale_after(text: str, index: int) -> tuple[int, str] | None:
+    """A scale word starting at ``index``, after any spaces: where it ends, and its letter."""
+    while index < len(text) and text[index] == " ":
+        index += 1
+    for word, scale in _SCALE_WORDS:
+        end = index + len(word)
+        if text.startswith(word, index) and text[end : end + 1] not in _LETTERS:
+            return end, scale
+    return None
+
+
+def _follows_polar_angle(text: str, index: int) -> bool:
+    """Whether a polar value's angle (``∠30``, ``\\angle -30``) ends at ``index``: its degree mark comes next."""
+    end = index
+    while end > 0 and text[end - 1] == " ":
+        end -= 1
+    digits_end = end
+    while end > 0 and (text[end - 1].isdigit() or text[end - 1] == "."):
+        end -= 1
+    if end == digits_end:
+        return False
+    if text[end - 1 : end] in ("-", "+"):
+        end -= 1
+    while end > 0 and text[end - 1] == " ":
+        end -= 1
+    return any(text.endswith(mark, 0, end) for mark in _POLAR_MARKS)
+
+
+def _degree_scale_at(text: str, index: int) -> _ScaleMark | None:
+    """A degree mark at ``index`` followed by a scale (``°C``, ``deg F``), unless it is a polar angle's mark."""
+    for mark in _DEGREE_MARKS:
+        if not text.startswith(mark, index):
+            continue
+        if mark[0] in _LETTERS and text[index - 1 : index] in _LETTERS:
+            return None  # "xdeg C"
+        scale = _scale_after(text, index + len(mark))
+        if scale is not None:
+            if _follows_polar_angle(text, index):
+                return None  # 5∠30°C: a polar value in coulombs
+            return _ScaleMark(index, *scale)
+    return None
+
+
+def _scale_mark_at(text: str, index: int) -> _ScaleMark | None:
+    """A temperature scale written at ``index``: ``℃``, or a degree mark and a scale."""
+    if text[index] in _SCALE_SIGNS:
+        return _ScaleMark(index, index + 1, _SCALE_SIGNS[text[index]])
+    return _degree_scale_at(text, index)
+
+
+def _scale_marks(text: str) -> list[_ScaleMark]:
+    """The temperature scales written in ``text``, in order and not overlapping."""
+    marks = []
+    index = 0
+    while index < len(text):
+        mark = _scale_mark_at(text, index)
+        if mark is None:
             index += 1
-        return expr[index : index + 1] in ("C", "F") and expr[index + 1 : index + 2] not in _LETTERS
+        else:
+            marks.append(mark)
+            index = mark.end
+    return marks
 
-    for index, char in enumerate(expr):
-        if char == "°" and celsius_or_fahrenheit_at(index + 1):
-            return True
-        if (
-            expr.startswith("deg", index)
-            and (index == 0 or expr[index - 1] not in ascii_letters)
-            and any(
-                expr.startswith(suffix, index + 3) and celsius_or_fahrenheit_at(index + 3 + len(suffix))
-                for suffix in ("rees", "ree", "")
-            )
-        ):
-            return True
-    return False
+
+def write_temperature_scales_as_units(text: str) -> str:
+    """Degrees Celsius and Fahrenheit (``°C``, ``℉``, ``deg C``, LaTeX ``^\\circ F``) as unit symbols.
+
+    ``°C`` is written as ``degC`` and ``°F`` as ``degF``; otherwise they are
+    read as degree times coulomb or farad. The symbol is spaced from a number
+    before it (``20°C`` is ``20 degC``), so it is read as the unit. ``°C``
+    straight after a polar value's angle (``5∠30°C``) is the angle's degree
+    mark and a coulomb, and is kept.
+    """
+    parts = []
+    index = 0
+    for mark in _scale_marks(text):
+        parts.append(text[index : mark.start])
+        if mark.start > 0 and text[mark.start - 1] not in _NO_SPACE_BEFORE_UNIT:
+            parts.append(" ")
+        parts.append(_SCALE_SYMBOLS[mark.scale])
+        index = mark.end
+    parts.append(text[index:])
+    return "".join(parts)
 
 
 @cache
@@ -86,13 +165,14 @@ def _unselected_unit_forms(unit_sets: frozenset[str]) -> dict[str, AnyUnit]:
     """Spellings (names, alternatives, plurals, with or without a prefix name) of units outside ``unit_sets``.
 
     Symbols are left out: a letter such as ``h`` or ``L`` in a value is more
-    likely a variable than an hour or a litre. A spelling of a selected unit is
-    never included.
+    likely a variable than an hour or a litre. ``degC`` and ``degF`` (what ``°C`` and
+    ``°F`` are written as) are kept. A spelling of a selected unit is never included.
     """
     prefixes = ("", *(prefix.name for prefix in SI_PREFIXES))
 
     def spellings(unit: AnyUnit) -> set[str]:
-        return {prefix + form for form in (unit.name, *unit.alternatives, *unit.plurals) for prefix in prefixes}
+        forms = (unit.name, *unit.alternatives, *unit.plurals, *_UNAMBIGUOUS_SYMBOLS.intersection((unit.symbol,)))
+        return {prefix + form for form in forms for prefix in prefixes}
 
     selected = units_in(unit_sets)
     allowed = set().union(*map(spellings, selected))

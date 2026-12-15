@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import cache
 from typing import Any, NamedTuple
 
-from sympy import Basic, Integer, simplify
+from sympy import Basic, Integer, Rational, simplify
 
 from lambdafeedback.expression_parsing import (
     SympyParsingConfig,
@@ -15,9 +15,9 @@ from lambdafeedback.expression_parsing import (
     parse_latex,
     substitute,
 )
-from lambdafeedback.slr_parsing import ExprNode, SLRParser
+from lambdafeedback.slr_parsing import GROUP_LABEL, ExprNode, SLRParser
 
-from .data import CONVERSION_TO_BASE_SI, SI_BASE_UNITS, unsplittable_names
+from .data import CONVERSION_TO_BASE_SI, KELVIN_AT_ZERO, SI_BASE_UNITS, unsplittable_names
 from .errors import UnitConversionError
 from .params import QuantityParams
 from .parser import Label
@@ -58,6 +58,19 @@ def _expand_units(node: ExprNode, parser: SLRParser) -> ExprNode:
         node = _conversion_tree(parser, node.content).copy()
     node.children = [_expand_units(child, parser) for child in node.children]
     return node
+
+
+def _kelvin_at_zero(unit: ExprNode) -> Basic:
+    """The kelvin at the zero of ``unit``'s scale if it is a temperature scale alone (``°C``), else 0.
+
+    In a compound unit (``J/(kg °C)``) or to a power, °C is a temperature
+    difference, the same as the kelvin, and has no offset.
+    """
+    while unit.label == GROUP_LABEL and len(unit.children) == 1:
+        unit = unit.children[0]
+    if unit.label != Label.UNIT or unit.children or unit.content not in KELVIN_AT_ZERO:
+        return Integer(0)
+    return Rational(KELVIN_AT_ZERO[unit.content])
 
 
 class SympyForms(NamedTuple):
@@ -101,12 +114,15 @@ def sympy_forms(
             base_symbols = {symbol: 1 for symbol in standard_unit.free_symbols if str(symbol) in _BASE_UNIT_NAMES}
             unit_factor = standard_unit.subs(base_symbols).simplify()
             standard_unit = (standard_unit / unit_factor).simplify(rational=True)
+            offset = _kelvin_at_zero(unit)
             if len(create_expression_set(value_text, config.substitution_params)) > 1:
                 # A list ({1, 2}, 1,2 in LaTeX, or ±): the factor applies to each value, not to the list.
-                factored_values = tuple(value * unit_factor for value in parse_expressions(value_text, config))
+                factored_values = tuple(value * unit_factor + offset for value in parse_expressions(value_text, config))
                 standard_values = tuple(dict.fromkeys(factored_values))
             else:
                 value_text = f"({value_text})*({unit_factor})"
+                if offset != 0:
+                    value_text = f"{value_text}+({offset})"
         dimension = parse_expression(substitute(expanded_unit_string, _BASE_UNIT_DIMENSIONS), config)
     if standard_values is None and value_text is not None:
         standard_values = parse_expressions(value_text, config)
