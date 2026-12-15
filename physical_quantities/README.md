@@ -119,6 +119,7 @@ expansion. Both are read-only.
 | `SI` | The 7 base units (with the gram for mass) and 20 named derived units (hertz to katal, and the degree Celsius: see below). Every SI prefix from quecto to quetta can be attached. |
 | `common` | `SI`, plus the radian, the steradian and accepted non-SI units: minute, hour, day, litre, tonne, degree, electronvolt, ångström, bar, atmosphere (`atm`), millimetre of mercury (`mmHg`), torr (`Torr`), and others. |
 | `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone, and the degree Fahrenheit (see below). |
+| `CGS` | erg (`erg`), dyne (`dyn`), poise (`P`), stokes (`St`), gauss (`G`), maxwell (`Mx`). Not on by default: `P` and `G` would read a task's `P` or `G` as units. The gauss and the maxwell are taken as 10⁻⁴ T and 10⁻⁸ Wb, the conventional correspondences (their Gaussian dimensions differ). |
 
 Some symbols differ from the SI ones, to avoid collisions: `r` is the radian
 (`rad` is the radiation-dose unit). The ohm is `Ω` or, in plain ASCII, `O`, in
