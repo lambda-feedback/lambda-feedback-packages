@@ -195,6 +195,15 @@ IMPERIAL_UNITS: tuple[Unit, ...] = (
     Unit("ounce", "oz", "(28.349523125*gram)", (), ("ounces",)),
     Unit("pound", "lb", "(0.45359237*kilogram)", (), ("pounds",)),
     Unit("stone", "st", "(6.35029318*kilogram)", (), ("stones",)),
+    # US customary volumes, from https://en.wikipedia.org/wiki/United_States_customary_units: smaller than
+    # the imperial ones of the same name, so they have their own (a bare "gallon" is the imperial gallon).
+    # The US gallon is 231 cubic inches; the others are fractions of it. "US gallon" (with a space) is
+    # joined to "US_gallon" by preprocess_quantity.
+    Unit("US_gallon", "usgal", "(0.003785411784*metre**3)", (), ("US_gallons",)),
+    Unit("US_quart", "usqt", "(0.000946352946*metre**3)", (), ("US_quarts",)),
+    Unit("US_pint", "uspt", "(0.000473176473*metre**3)", (), ("US_pints",)),
+    Unit("US_cup", "uscup", "(0.0002365882365*metre**3)", (), ("US_cups",)),
+    Unit("US_fluid_ounce", "usfl_oz", "(0.0000295735295625*metre**3)", (), ("US_fluid_ounces",)),
     Unit("fahrenheit", FAHRENHEIT_SYMBOL, "((5/9)*kelvin)", ("Fahrenheit",)),
 )
 
@@ -210,6 +219,9 @@ CGS_UNITS: tuple[Unit, ...] = (
     Unit("gauss", "G", "(10**(-4)*tesla)"),  # the plural is the same word
     Unit("maxwell", "Mx", "(10**(-8)*weber)", (), ("maxwells",)),
 )
+
+US_UNIT_PREFIX = "US_"
+"""How the names of the US customary units start (``US_gallon``)."""
 
 AnyUnit = BaseUnit | Unit
 

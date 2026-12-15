@@ -49,7 +49,8 @@ Either part may be missing: `parse_quantity("kg", ...)` has `value is None`, and
 and any whitespace (tabs, newlines, no-break or thin spaces) as a space.
 
 For learners' input, run `preprocess_quantity` first. It rewrites alternative
-prefix spellings such as `μ`, `µ` and `deka`, and collapses whitespace.
+prefix spellings such as `μ`, `µ` and `deka`, joins `US gallon` into
+`US_gallon`, and collapses whitespace.
 Without it, `2 µm` is read as a value with no unit.
 
 ```python
@@ -118,7 +119,7 @@ expansion. Both are read-only.
 |---|---|
 | `SI` | The 7 base units (with the gram for mass) and 20 named derived units (hertz to katal, and the degree Celsius: see below). Every SI prefix from quecto to quetta can be attached. |
 | `common` | `SI`, plus the radian, the steradian and accepted non-SI units: minute, hour, day, litre, tonne, degree, electronvolt, ångström, bar, atmosphere (`atm`), millimetre of mercury (`mmHg`), torr (`Torr`), and others. |
-| `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone, and the degree Fahrenheit (see below). |
+| `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone, the degree Fahrenheit (see below), and the US customary volumes `US_gallon` (`usgal`), `US_quart`, `US_pint`, `US_cup` and `US_fluid_ounce`. A bare `gallon`, `pint`, `quart` or `fluid_ounce` is the UK imperial unit; `preprocess_quantity` reads `US gallon` as `US_gallon`. |
 | `CGS` | erg (`erg`), dyne (`dyn`), poise (`P`), stokes (`St`), gauss (`G`), maxwell (`Mx`). Not on by default: `P` and `G` would read a task's `P` or `G` as units. The gauss and the maxwell are taken as 10⁻⁴ T and 10⁻⁸ Wb, the conventional correspondences (their Gaussian dimensions differ). |
 
 Some symbols differ from the SI ones, to avoid collisions: `r` is the radian
