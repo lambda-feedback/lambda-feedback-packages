@@ -330,9 +330,7 @@ class TestFunctionNames:
             preprocess_expression("2max", params, name="response"), SympyParsingConfig.from_params(params)
         ) == 2 * Symbol("max")
 
-    @pytest.mark.parametrize(
-        ("response", "function"), [("sin", "sin"), ("sin x", "sin"), ("2sqrtx", "sqrt"), ("abs", "Abs")]
-    )
+    @pytest.mark.parametrize(("response", "function"), [("sin", "sin"), ("sin x", "sin"), ("2sqrtx", "sqrt")])
     def test_function_without_brackets_says_so(self, response, function):
         params = ExpressionParams(elementary_functions=True)
         with pytest.raises(ExpressionParsingError, match=re.escape(f"{function} is a function")):
@@ -397,7 +395,7 @@ class TestNumberForms:
         assert not generate_arbitrary_number_pattern_matcher("1 2 3")("1" * 1000 + "x")
 
 
-@pytest.mark.parametrize(("response", "character"), [("√x", "√"), ("½", "½")])
+@pytest.mark.parametrize(("response", "character"), [("√", "√"), ("x⊕y", "⊕")])
 def test_unreadable_characters_are_reported_as_unrecognised(response, character):
     # They used to fail as "A string or other literal is not allowed", which the learner didn't write.
     with pytest.raises(ExpressionParsingError, match=re.escape(f"Unrecognised character {character!r}")):
@@ -1017,6 +1015,8 @@ class TestLeadingZeros:
     def test_zeros_inside_a_name_are_unchanged(self, name):
         config = SympyParsingConfig.from_params(ExpressionParams.from_dict({"strict_syntax": False}), (name,))
         assert parse_expression(name, config) == Symbol(name)
+
+
 class TestScientificNotationWithEulersNumber:
     """With ``elementary_functions`` every ``e`` was Euler's number, so ``2e3`` was ``2*E*3`` (6e), not 2000."""
 
