@@ -115,6 +115,20 @@
   "reason": "expression_parsing: a character Python can't read (± and ∓ outside the plus_minus alias) raises 'Unrecognised character' instead of becoming a symbol",
   "value": "ERROR"
  },
+ "expr.parse|assumptions|1e-3": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "\\frac{1}{1000}",
+   "parsed": "1/1000"
+  }
+ },
+ "expr.parse|assumptions|2.5e3x": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "2500 x",
+   "parsed": "2500*x"
+  }
+ },
  "expr.parse|assumptions|a=b=c": {
   "reason": "expression_parsing: an expression with more than one '=' is rejected instead of silently parsing as Eq of the first two parts",
   "value": "ERROR"
@@ -140,6 +154,20 @@
  "expr.parse|complex|1 ± x": {
   "reason": "expression_parsing: a character Python can't read (± and ∓ outside the plus_minus alias) raises 'Unrecognised character' instead of becoming a symbol",
   "value": "ERROR"
+ },
+ "expr.parse|complex|1e-3": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "\\frac{1}{1000}",
+   "parsed": "1/1000"
+  }
+ },
+ "expr.parse|complex|2.5e3x": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "2500 x",
+   "parsed": "2500*x"
+  }
  },
  "expr.parse|complex|a=b=c": {
   "reason": "expression_parsing: an expression with more than one '=' is rejected instead of silently parsing as Eq of the first two parts",
@@ -207,6 +235,20 @@
   "reason": "expression_parsing: a character Python can't read (± and ∓ outside the plus_minus alias) raises 'Unrecognised character' instead of becoming a symbol",
   "value": "ERROR"
  },
+ "expr.parse|elementary|1e-3": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "\\frac{1}{1000}",
+   "parsed": "1/1000"
+  }
+ },
+ "expr.parse|elementary|2.5e3x": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "2500 x",
+   "parsed": "2500*x"
+  }
+ },
  "expr.parse|elementary|a=b=c": {
   "reason": "expression_parsing: an expression with more than one '=' is rejected instead of silently parsing as Eq of the first two parts",
   "value": "ERROR"
@@ -232,6 +274,20 @@
  "expr.parse|implicit_higher|1 ± x": {
   "reason": "expression_parsing: a character Python can't read (± and ∓ outside the plus_minus alias) raises 'Unrecognised character' instead of becoming a symbol",
   "value": "ERROR"
+ },
+ "expr.parse|implicit_higher|1e-3": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "\\frac{1}{1000}",
+   "parsed": "1/1000"
+  }
+ },
+ "expr.parse|implicit_higher|2.5e3x": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "2500 x",
+   "parsed": "2500*x"
+  }
  },
  "expr.parse|implicit_higher|a=b=c": {
   "reason": "expression_parsing: an expression with more than one '=' is rejected instead of silently parsing as Eq of the first two parts",
@@ -294,6 +350,20 @@
  "expr.parse|symbols|1 ± x": {
   "reason": "expression_parsing: a character Python can't read (± and ∓ outside the plus_minus alias) raises 'Unrecognised character' instead of becoming a symbol",
   "value": "ERROR"
+ },
+ "expr.parse|symbols|1e-3": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "\\frac{1}{1000}",
+   "parsed": "1/1000"
+  }
+ },
+ "expr.parse|symbols|2.5e3x": {
+  "reason": "Scientific notation is a number whatever elementary_functions or the convention say (#28): 1e-3 is 1/1000 and 2.5e3x is 2500x, not -3 + e and (5/2)*e*3*x.",
+  "value": {
+   "latex": "2500 x",
+   "parsed": "2500*x"
+  }
  },
  "expr.parse|symbols|a=b=c": {
   "reason": "expression_parsing: an expression with more than one '=' is rejected instead of silently parsing as Eq of the first two parts",
