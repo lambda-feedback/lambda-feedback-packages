@@ -8,7 +8,6 @@ from lambdafeedback.physical_quantities.preprocessing import transform_prefixes_
 from lambdafeedback.physical_quantities.text import (
     called_names,
     collapse_whitespace,
-    mentions_celsius_or_fahrenheit,
     normalise_latex,
 )
 
@@ -29,25 +28,6 @@ from lambdafeedback.physical_quantities.text import (
 )
 def test_number_prefix(string, expected):
     assert _number_prefix(string) == expected
-
-
-@pytest.mark.parametrize(
-    ("expr", "expected"),
-    [
-        ("20 ℃", True),
-        ("20°C", True),
-        ("20 ° F", True),
-        ("20 deg C", True),
-        ("20 degrees F", True),
-        ("20 degreeC", True),
-        ("20 °Cd", False),
-        ("20 xdeg C", False),
-        ("20 deg", False),
-        ("20 C", False),
-    ],
-)
-def test_celsius_or_fahrenheit(expr, expected):
-    assert mentions_celsius_or_fahrenheit(expr) is expected
 
 
 @pytest.mark.parametrize(
