@@ -38,6 +38,7 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 - `QuantityParamsError`, `AnyUnit` and `__version__` are exported.
 - `PhysicalQuantity` declares typed attributes (SymPy `Basic` for the SI forms) and has a readable `repr`, e.g. `PhysicalQuantity(value='5', unit='kilometre/hour')`.
 - `README.md` documents usage, parameters, unit sets, errors and known limitations.
+- A value can be in polar (phasor) form, as expression_parsing now reads it: `5.1∠0.82 A` is 5.1·exp(0.82i) amperes, and `5∠30° A` (also `5\angle 30^\circ~\mathrm{A}` with `is_latex`) has its angle in degrees. A `°` ending the angle stays in the value, it isn't read as the degree unit. An angle unit written straight after a polar value (`5∠30 deg A`, `5∠1 rad A`, also prefixed) raises `QuantityParseError`: the angle would be read in radians and the whole value scaled by the unit.
 
 ### Fixed
 

@@ -172,6 +172,13 @@ except QuantityError as error:
   value: with only `SI`, `5 h` is the value `5*h` with no unit (spelled-out
   names such as `hour` raise `DisallowedUnitError`). Check
   `quantity.unit is None` when a unit is required.
+- A value in polar form needs a space before its unit: `5∠30° A`, not
+  `5∠30°A` (an error) or `5.1∠0.82A` (where `A` is read as part of the angle),
+  as for any value that isn't a plain number (`2xA` has no unit). Mark degrees
+  with `°` straight after the angle: an angle unit written after a polar value
+  (`5∠30 deg A`, `5∠1 rad A`) raises `QuantityParseError`, since the angle would
+  be read in radians and the value scaled by the unit.
+  A polar value is previewed in exponential form (`5 \cdot e^{i \cdot 0.82}`).
 - `QuantityParams` instances aren't hashable.
 - Legacy preprocessing (`strictness: "legacy"`, deprecated) is skipped for input
   longer than `MAX_LEGACY_LENGTH` (1,000 characters): its rewrites take time
