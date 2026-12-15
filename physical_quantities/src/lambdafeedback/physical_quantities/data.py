@@ -173,6 +173,19 @@ IMPERIAL_UNITS: tuple[Unit, ...] = (
     Unit("stone", "st", "(6.35029318*kilogram)", (), ("stones",)),
 )
 
+# Centimetre-gram-second units, from https://en.wikipedia.org/wiki/Centimetre%E2%80%93gram%E2%80%93second_system_of_units,
+# in their own set because the symbols P and G would otherwise read a task's P (power) or G as units.
+# The gauss and the maxwell are Gaussian electromagnetic units: their dimensions differ from the tesla's
+# and the weber's, so these are the conventional correspondences (1 G to 10^-4 T), not equalities.
+CGS_UNITS: tuple[Unit, ...] = (
+    Unit("erg", "erg", "(10**(-7)*joule)", (), ("ergs",)),
+    Unit("dyne", "dyn", "(10**(-5)*newton)", (), ("dynes",)),
+    Unit("poise", "P", "(10**(-1)*pascal*second)", (), ("poises",)),
+    Unit("stokes", "St", "(10**(-4)*metre**2/second)"),  # the plural is the same word
+    Unit("gauss", "G", "(10**(-4)*tesla)"),  # the plural is the same word
+    Unit("maxwell", "Mx", "(10**(-8)*weber)", (), ("maxwells",)),
+)
+
 AnyUnit = BaseUnit | Unit
 
 UNIT_SETS: Mapping[str, tuple[AnyUnit, ...]] = MappingProxyType(
@@ -180,11 +193,22 @@ UNIT_SETS: Mapping[str, tuple[AnyUnit, ...]] = MappingProxyType(
         "SI": (*SI_BASE_UNITS, *SI_DERIVED_UNITS),
         "common": (*SI_BASE_UNITS, *SI_DERIVED_UNITS, *COMMON_UNITS, *VERY_COMMON_UNITS),
         "imperial": IMPERIAL_UNITS,
+        "CGS": CGS_UNITS,
     }
 )
 """Named unit sets (read-only); a quantity's ``unit_sets`` choose which units are recognised."""
 
-ALL_UNITS: tuple[AnyUnit, ...] = (*SI_BASE_UNITS, *SI_DERIVED_UNITS, *COMMON_UNITS, *VERY_COMMON_UNITS, *IMPERIAL_UNITS)
+DEFAULT_UNIT_SETS = frozenset({"SI", "common", "imperial"})
+"""The unit sets recognised unless a quantity chooses others: all but ``CGS``, which is opt-in."""
+
+ALL_UNITS: tuple[AnyUnit, ...] = (
+    *SI_BASE_UNITS,
+    *SI_DERIVED_UNITS,
+    *COMMON_UNITS,
+    *VERY_COMMON_UNITS,
+    *IMPERIAL_UNITS,
+    *CGS_UNITS,
+)
 
 
 def units_in(unit_sets: frozenset[str] | set[str]) -> tuple[AnyUnit, ...]:

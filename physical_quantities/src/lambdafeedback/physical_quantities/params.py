@@ -9,7 +9,7 @@ from typing import Any, Literal, Self, get_args
 
 from lambdafeedback.expression_parsing import ExpressionParams
 
-from .data import UNIT_SETS
+from .data import DEFAULT_UNIT_SETS, UNIT_SETS
 from .errors import QuantityParamsError
 
 MAX_INPUT_LENGTH = 10_000
@@ -30,8 +30,11 @@ class QuantityParams(ExpressionParams):
     strictness: Strictness = "natural"
     legacy_preprocessing: bool = False
     """Deprecated (removed in 1.0): rewrite the response the way the old ``legacy`` strictness did."""
-    unit_sets: frozenset[str] = frozenset(UNIT_SETS)
-    """Names from :data:`~lambdafeedback.physical_quantities.data.UNIT_SETS` whose units are recognised."""
+    unit_sets: frozenset[str] = DEFAULT_UNIT_SETS
+    """Names from :data:`~lambdafeedback.physical_quantities.data.UNIT_SETS` whose units are recognised.
+
+    By default every set but ``CGS``.
+    """
 
     def __post_init__(self) -> None:
         super().__post_init__()

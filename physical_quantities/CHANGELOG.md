@@ -30,6 +30,7 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 
 ### Added
 
+- (since 0.3.0rc7) A `CGS` unit set (`CGS_UNITS`): erg (`erg`), dyne (`dyn`), poise (`P`), stokes (`St`), gauss (`G`) and maxwell (`Mx`) (#26). It is opt-in (`units_string: "SI CGS"`): `QuantityParams` defaults to the new `DEFAULT_UNIT_SETS` (`SI`, `common`, `imperial`, as before), so `P` and `G` stay letters in other tasks. The gauss and the maxwell are the conventional correspondences 10⁻⁴ T and 10⁻⁸ Wb; in Gaussian units their dimensions differ. Without the set, a spelled-out name (`2 dyne`) raises `DisallowedUnitError` naming `CGS`. Before, `1 gauss` was read as gram astronomical-unit second second, `1 St` as siemens tonne, and `1 dyn` failed with "yn is a function".
 - DEBUG logging through module loggers (`lambdafeedback.physical_quantities.*`), with a `NullHandler` on the package logger; nothing is logged at INFO or above. See the repository README. `parse_quantity` logs the normalised text and the value/unit split.
 - `DisallowedUnitError` (see Breaking).
 - `PhysicalQuantity.base_dimension`: the dimension without the unit's factor (`5 km/h` gives `length/time`, where `dimension` is `10**3*length/((3600*time))`), and `same_dimension(a, b)` to compare two quantities' dimensions.
