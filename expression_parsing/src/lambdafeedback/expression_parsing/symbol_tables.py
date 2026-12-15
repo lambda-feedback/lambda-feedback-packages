@@ -52,7 +52,7 @@ ELEMENTARY_FUNCTIONS = _with_upper_case(
 )  # fmt: skip
 """Function (and constant) names with their aliases, used when ``elementary_functions`` is enabled."""
 
-EMBEDDABLE_FUNCTION_NAMES = frozenset({"re", "im", "int", "arg", "sum", "sign", "min", "max", "sec"})
+EMBEDDABLE_FUNCTION_NAMES = frozenset({"re", "im", "int", "arg", "sum", "sign", "min", "max", "sec", "abs"})
 """Function spellings common inside ordinary words (``area``, ``time``, ``interval``, ``design``).
 
 They only count as a function when followed by ``(``, ``^`` or ``**``
@@ -142,12 +142,41 @@ UNICODE_OPERATORS: Mapping[str, str] = MappingProxyType(
         "∙": "*",  # BULLET OPERATOR
         "÷": "/",  # DIVISION SIGN
         "∕": "/",  # DIVISION SLASH
+        "⁄": "/",  # FRACTION SLASH
+        "∞": " oo ",  # INFINITY
     }
 )
 """Unicode operators (as typed on phones or pasted from documents) and their ASCII forms."""
 
 SUPERSCRIPTS: Mapping[str, str] = MappingProxyType({
     "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
-    "⁻": "-", "⁺": "+",
+    "⁻": "-", "⁺": "+", "⁽": "(", "⁾": ")",
+    "ᵃ": "a", "ᵇ": "b", "ᶜ": "c", "ᵈ": "d", "ᵉ": "e", "ᶠ": "f", "ᵍ": "g", "ʰ": "h", "ⁱ": "i", "ʲ": "j",
+    "ᵏ": "k", "ˡ": "l", "ᵐ": "m", "ⁿ": "n", "ᵒ": "o", "ᵖ": "p", "ʳ": "r", "ˢ": "s", "ᵗ": "t", "ᵘ": "u",
+    "ᵛ": "v", "ʷ": "w", "ˣ": "x", "ʸ": "y", "ᶻ": "z",
+    "ᴬ": "A", "ᴮ": "B", "ᴰ": "D", "ᴱ": "E", "ᴳ": "G", "ᴴ": "H", "ᴵ": "I", "ᴶ": "J", "ᴷ": "K", "ᴸ": "L",
+    "ᴹ": "M", "ᴺ": "N", "ᴼ": "O", "ᴾ": "P", "ᴿ": "R", "ᵀ": "T", "ᵁ": "U", "ⱽ": "V", "ᵂ": "W",
+    "ᵅ": " alpha ", "ᵝ": " beta ", "ᵞ": " gamma ", "ᵟ": " delta ", "ᶿ": " theta ", "ᵠ": " phi ", "ᵡ": " chi ",
 })  # fmt: skip
-"""Superscript characters; a run of them is an exponent (``x²`` is ``x**(2)``)."""
+"""Superscript characters; a run of them is an exponent (``x²`` is ``x**(2)``, ``e⁻ˣ`` is ``e**(-x)``).
+
+Unicode has no superscript ``q``, and only some capitals and Greek letters.
+"""
+
+VULGAR_FRACTIONS: Mapping[str, tuple[int, int]] = MappingProxyType({
+    "½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4), "⅕": (1, 5), "⅖": (2, 5), "⅗": (3, 5),
+    "⅘": (4, 5), "⅙": (1, 6), "⅚": (5, 6), "⅐": (1, 7), "⅛": (1, 8), "⅜": (3, 8), "⅝": (5, 8), "⅞": (7, 8),
+    "⅑": (1, 9), "⅒": (1, 10), "↉": (0, 3),
+})  # fmt: skip
+"""Vulgar fraction characters as ``(numerator, denominator)``; after a whole number, a mixed number (``1½``)."""
+
+ROOT_SIGNS: Mapping[str, tuple[str, str]] = MappingProxyType(
+    {"√": ("sqrt(", ")"), "∛": ("cbrt(", ")"), "∜": ("(", ")**Rational(1,4)")}
+)
+"""Root signs, as the text before and after their radicand (``∜x`` is ``(x)**Rational(1,4)``).
+
+Not ``root(x,4)``: with ``elementary_functions`` its ``oo`` would be read as infinity.
+"""
+
+INTEGRAL_SIGNS = frozenset("∫∬∭∮∯∰∱∲∳")
+"""Integral signs, which aren't supported; reported as such rather than as unrecognised characters."""

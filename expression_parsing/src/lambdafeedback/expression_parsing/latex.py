@@ -338,6 +338,33 @@ def _symbol_substitutions(symbols: Mapping[str, SymbolSpec]) -> dict[Any, Symbol
     return substitutions
 
 
+# Function commands latex2sympy2_extended reads as the function (it misreads \csch, \sech and \coth).
+_FUNCTION_COMMANDS = frozenset({
+    "sin", "cos", "tan", "csc", "sec", "cot", "arcsin", "arccos", "arctan", "arccsc", "arcsec", "arccot",
+    "sinh", "cosh", "tanh", "arsinh", "arcosh", "artanh", "arcsinh", "arccosh", "arctanh",
+    "log", "ln", "exp", "floor", "ceil",
+})  # fmt: skip
+
+
+def _operatorname(text: str, index: int) -> Match | None:
+    """Finder for :func:`replace_matches`: ``\\operatorname{name}`` as ``\\name`` for a known function, else ``name``.
+
+    Raises :class:`LatexParseError` if the brace is missing or unclosed.
+    """
+    start = text.find("\\operatorname", index)
+    if start < 0:
+        return None
+    brace = len(text) - len(text[start + len("\\operatorname") :].lstrip())
+    error = LatexParseError(f"\\operatorname needs its name in braces, in {text!r}.", expression=text)
+    if not text.startswith("{", brace):
+        raise error
+    end = find_matching_parenthesis(text, brace, delimiters=("{", "}"))
+    if end < 0:
+        raise error
+    name = "".join(text[brace + 1 : end].split())
+    return start, end + 1, f"\\{name} " if name in _FUNCTION_COMMANDS else name
+
+
 def parse_latex(response: str, symbols: Mapping[str, SymbolSpec], simplify: bool = False) -> str:
     """Parse LaTeX into a SymPy-syntax string, mapping task symbols to their codes.
 
@@ -351,6 +378,8 @@ def parse_latex(response: str, symbols: Mapping[str, SymbolSpec], simplify: bool
     """
     check_input_length(response, LatexParseError)
     _check_nesting(response)
+    # \operatorname{f}(x) as f(x), and \operatorname{sin}(x) as \sin(x).
+    response = replace_matches(response, _operatorname)
     substitutions = _symbol_substitutions(symbols)
     expanded = _replace_command(_replace_command(response, "\\pm", PLUS_MINUS), "\\mp", MINUS_PLUS)
     responses = list(dict.fromkeys(expand_plus_minus(expanded)))

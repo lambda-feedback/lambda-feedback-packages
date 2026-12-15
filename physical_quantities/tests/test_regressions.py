@@ -11,6 +11,7 @@ from lambdafeedback.physical_quantities import (
     RevertedUnit,
     build_quantity_parser,
     parse_quantity,
+    preprocess_quantity,
 )
 from lambdafeedback.physical_quantities._split import split_value_and_unit
 from lambdafeedback.physical_quantities.quantity import _revert_value_text
@@ -437,3 +438,22 @@ class TestUnitsOutsideTheUnitSets:
             "10 litre",
             str(caught.value),
         )
+
+
+class TestUnicodeNotationInValues:
+    """Notation that expression_parsing writes as a call (``½`` as ``Rational(1,2)``) mustn't be split by unit forms."""
+
+    @pytest.mark.parametrize(
+        "expr, latex, expected",
+        [
+            ("½ kg", r"\frac{1}{2}", 500),
+            ("2½ kg", r"\frac{1}{2} + 2", 2500),
+            ("√2 m", r"\sqrt{2}", 2**0.5),
+            ("∛8 m", r"\sqrt[3]{8}", 2),
+        ],
+    )
+    def test_value(self, expr, latex, expected):
+        params = QuantityParams.from_dict({"units_string": "SI common imperial"})
+        quantity = parse_quantity(preprocess_quantity(expr, params), params)
+        assert quantity.value_latex == latex
+        assert abs(float(quantity.standard_values[0]) - expected) < 1e-9
