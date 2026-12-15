@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -163,12 +164,28 @@ SUPERSCRIPTS: Mapping[str, str] = MappingProxyType({
 Unicode has no superscript ``q``, and only some capitals and Greek letters.
 """
 
-VULGAR_FRACTIONS: Mapping[str, tuple[int, int]] = MappingProxyType({
-    "½": (1, 2), "⅓": (1, 3), "⅔": (2, 3), "¼": (1, 4), "¾": (3, 4), "⅕": (1, 5), "⅖": (2, 5), "⅗": (3, 5),
-    "⅘": (4, 5), "⅙": (1, 6), "⅚": (5, 6), "⅐": (1, 7), "⅛": (1, 8), "⅜": (3, 8), "⅝": (5, 8), "⅞": (7, 8),
-    "⅑": (1, 9), "⅒": (1, 10), "↉": (0, 3),
+
+@dataclass(frozen=True)
+class VulgarFraction:
+    """The value of a vulgar fraction character (``½`` is 1/2)."""
+
+    numerator: int
+    denominator: int
+
+    @property
+    def sympy_text(self) -> str:
+        """The fraction as text ``parse_expression`` reads as exactly that number: ``Rational(1,2)``."""
+        return f"Rational({self.numerator},{self.denominator})"
+
+
+VULGAR_FRACTIONS: Mapping[str, VulgarFraction] = MappingProxyType({
+    "½": VulgarFraction(1, 2), "⅓": VulgarFraction(1, 3), "⅔": VulgarFraction(2, 3), "¼": VulgarFraction(1, 4),
+    "¾": VulgarFraction(3, 4), "⅕": VulgarFraction(1, 5), "⅖": VulgarFraction(2, 5), "⅗": VulgarFraction(3, 5),
+    "⅘": VulgarFraction(4, 5), "⅙": VulgarFraction(1, 6), "⅚": VulgarFraction(5, 6), "⅐": VulgarFraction(1, 7),
+    "⅛": VulgarFraction(1, 8), "⅜": VulgarFraction(3, 8), "⅝": VulgarFraction(5, 8), "⅞": VulgarFraction(7, 8),
+    "⅑": VulgarFraction(1, 9), "⅒": VulgarFraction(1, 10), "↉": VulgarFraction(0, 3),
 })  # fmt: skip
-"""Vulgar fraction characters as ``(numerator, denominator)``; after a whole number, a mixed number (``1½``)."""
+"""Vulgar fraction characters and their values; after a whole number, a mixed number (``1½``)."""
 
 ROOT_SIGNS: Mapping[str, tuple[str, str]] = MappingProxyType(
     {"√": ("sqrt(", ")"), "∛": ("cbrt(", ")"), "∜": ("(", ")**Rational(1,4)")}

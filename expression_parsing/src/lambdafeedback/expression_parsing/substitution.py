@@ -195,8 +195,7 @@ def _vulgar_fraction(expr: str, index: int) -> Match | None:
     position = next((k for k in range(index, len(expr)) if expr[k] in VULGAR_FRACTIONS), None)
     if position is None:
         return None
-    numerator, denominator = VULGAR_FRACTIONS[expr[position]]
-    fraction = f"Rational({numerator},{denominator})"
+    fraction = VULGAR_FRACTIONS[expr[position]].sympy_text
     start = max(_number_start(expr, position), index)
     if start < position:
         return start, position + 1, f"({expr[start:position]}+{fraction})"
