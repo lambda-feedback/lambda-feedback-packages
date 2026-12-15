@@ -1,7 +1,7 @@
 """Regression tests for bugs carried over from the v0.1 extraction."""
 
 import pytest
-from sympy import Basic, simplify
+from sympy import Basic, Rational, simplify
 
 from lambdafeedback.physical_quantities import (
     DisallowedUnitError,
@@ -11,6 +11,7 @@ from lambdafeedback.physical_quantities import (
     RevertedUnit,
     build_quantity_parser,
     parse_quantity,
+    preprocess_quantity,
 )
 from lambdafeedback.physical_quantities._split import split_value_and_unit
 from lambdafeedback.physical_quantities.quantity import _revert_value_text
@@ -437,3 +438,61 @@ class TestUnitsOutsideTheUnitSets:
             "10 litre",
             str(caught.value),
         )
+
+
+class TestUSCustomaryVolumes:
+    """US volumes (#25) have their own names: a bare ``gallon`` is still the imperial (UK) gallon."""
+
+    IMPERIAL = QuantityParams.from_dict({"strictness": "natural", "units_string": "SI common imperial"})
+
+    def read(self, expr):
+        return parse(preprocess_quantity(expr, self.IMPERIAL), self.IMPERIAL)
+
+    def in_litres(self, expr):
+        return self.read(expr).standard_values[0] / self.read("1 L").standard_values[0]
+
+    @pytest.mark.parametrize(
+        "expr, unit",
+        [
+            ("1 US_gallon", "US_gallon"),
+            ("2 US_gallons", "US_gallon"),
+            ("1 usgal", "US_gallon"),
+            ("1 US gallon", "US_gallon"),
+            ("2 US gallons", "US_gallon"),
+            ("1 us gallon", "US_gallon"),
+            ("1 US_quart", "US_quart"),
+            ("1 usqt", "US_quart"),
+            ("1 US pint", "US_pint"),
+            ("1 uspt", "US_pint"),
+            ("1 US_cup", "US_cup"),
+            ("3 US cups", "US_cup"),
+            ("1 uscup", "US_cup"),
+            ("1 US_fluid_ounce", "US_fluid_ounce"),
+            ("1 US fluid_ounce", "US_fluid_ounce"),
+            ("1 usfl_oz", "US_fluid_ounce"),
+        ],
+    )
+    def test_is_read_as_the_unit(self, expr, unit):
+        quantity = self.read(expr)
+        assert quantity.unit.content_string() == unit
+        assert not quantity.reverted_units
+        assert quantity.value.content_string() in ("1", "2", "3")
+
+    @pytest.mark.parametrize(
+        "expr, litres",
+        [
+            ("1 US_gallon", Rational("3.785411784")),
+            ("4 US_quarts", Rational("3.785411784")),
+            ("8 US_pints", Rational("3.785411784")),
+            ("16 US_cups", Rational("3.785411784")),
+            ("128 US_fluid_ounces", Rational("3.785411784")),
+            ("1 gallon", Rational("4.54609")),
+        ],
+    )
+    def test_value_in_litres(self, expr, litres):
+        assert simplify(self.in_litres(expr) - litres) == 0
+
+    def test_spelled_out_needs_the_imperial_set(self):
+        params = QuantityParams.from_dict({"strictness": "natural", "units_string": "SI common"})
+        with pytest.raises(DisallowedUnitError):
+            parse(preprocess_quantity("1 US gallon", params), params)

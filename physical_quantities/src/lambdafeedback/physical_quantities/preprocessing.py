@@ -8,7 +8,7 @@ from itertools import groupby
 from string import ascii_letters
 from typing import NamedTuple
 
-from .data import ALL_UNITS, SI_PREFIXES
+from .data import ALL_UNITS, SI_PREFIXES, US_UNIT_PREFIX
 from .params import MAX_INPUT_LENGTH, QuantityParams
 
 MAX_LEGACY_LENGTH = 1_000
@@ -21,7 +21,7 @@ about 0.4 s at this length, hours at 10000.
 
 
 def preprocess_quantity(expr: str, params: QuantityParams, *, name: str | None = None) -> str:
-    """Normalise prefix spellings (or apply the legacy rewrites); never raises.
+    """Normalise prefix spellings and join ``US gallon`` to ``US_gallon`` (or apply the legacy rewrites); never raises.
 
     Same shape as ``expression_parsing.preprocess_expression``, so either can
     serve as a context's preprocessing step. ``name`` is unused (nothing is raised).
@@ -35,7 +35,56 @@ def preprocess_quantity(expr: str, params: QuantityParams, *, name: str | None =
         return expr
     if params.legacy_preprocessing:
         return preprocess_legacy(expr) if len(expr) <= MAX_LEGACY_LENGTH else expr
-    return transform_prefixes_to_standard(expr)
+    return transform_prefixes_to_standard(_join_us_unit_names(expr))
+
+
+@cache
+def _us_unit_words() -> frozenset[str]:
+    """The US customary unit names and plurals without their ``US_`` (``gallon``, ``gallons``, ...)."""
+    return frozenset(
+        form.removeprefix(US_UNIT_PREFIX)
+        for unit in ALL_UNITS
+        if unit.name.startswith(US_UNIT_PREFIX)
+        for form in (unit.name, *unit.plurals)
+    )
+
+
+def _is_word_char(char: str) -> bool:
+    return char.isalnum() or char == "_"
+
+
+def _us_unit_name_at(expr: str, index: int) -> tuple[int, str] | None:
+    """If ``US`` (or ``us``), whitespace and a US unit's word start at ``index``: where they end, and the name."""
+    if expr[index : index + 2] not in ("US", "us") or (index > 0 and _is_word_char(expr[index - 1])):
+        return None
+    start = len(expr) - len(expr[index + 2 :].lstrip())
+    if start == index + 2:
+        return None  # no whitespace: USgallon is not this
+    end = next((k for k in range(start, len(expr)) if not _is_word_char(expr[k])), len(expr))
+    word = expr[start:end]
+    if word not in _us_unit_words():
+        return None
+    return end, US_UNIT_PREFIX + word
+
+
+def _join_us_unit_names(expr: str) -> str:
+    """Write a US customary unit spelled with a space as its name: ``1 US gallon`` is ``1 US_gallon``.
+
+    ``us gallon`` too. Otherwise ``US`` is read as letters in the value (``us``
+    as the atomic mass unit and the second), and ``gallon`` as the imperial gallon.
+    """
+    pieces: list[str] = []
+    done = 0
+    for index in range(len(expr)):
+        if index < done:
+            continue
+        found = _us_unit_name_at(expr, index)
+        if found is not None:
+            end, name = found
+            pieces += [expr[done:index], name]
+            done = end
+    pieces.append(expr[done:])
+    return "".join(pieces)
 
 
 Span = tuple[int, int]
