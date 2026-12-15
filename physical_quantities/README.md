@@ -117,7 +117,7 @@ expansion. Both are read-only.
 | Set | Contents |
 |---|---|
 | `SI` | The 7 base units (with the gram for mass) and 19 named derived units (hertz to katal; degree Celsius is left out). Every SI prefix from quecto to quetta can be attached. |
-| `common` | `SI`, plus the radian, the steradian and accepted non-SI units: minute, hour, day, litre, tonne, degree, electronvolt, ångström, bar, and others. |
+| `common` | `SI`, plus the radian, the steradian and accepted non-SI units: minute, hour, day, litre, tonne, degree, electronvolt, ångström, bar, atmosphere (`atm`), millimetre of mercury (`mmHg`), torr (`Torr`), and others. |
 | `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone. |
 
 Some symbols differ from the SI ones, to avoid collisions: `r` is the radian
