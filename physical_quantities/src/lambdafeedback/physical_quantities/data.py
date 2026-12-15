@@ -1,6 +1,10 @@
 """Units and prefixes, and their conversion to SI base units.
 
-Remarks: kelvin is the only temperature scale; angle measures, the bel and
+Remarks: the degree Celsius (``celsius``, symbol ``degC``) and the degree
+Fahrenheit (``fahrenheit``, ``degF``, imperial) have an offset when a
+temperature is written in one alone (``20 °C`` is 293.15 K), and none in a
+compound unit (``J/(kg °C)``), where they are a temperature difference: 1 K
+and 5/9 K. Angle measures, the bel and
 the neper are all treated as dimensionless, with the radian and the
 steradian equal to 1 (so ``degree`` is ``pi/180``). The gram (not the
 kilogram) is the base unit of mass, so that SI prefixes apply uniformly.
@@ -87,8 +91,12 @@ SI_BASE_UNITS: tuple[BaseUnit, ...] = (
     BaseUnit("candela", "cd", "luminous_intensity", ("Candela",), ("candelas", "Candelas")),
 )
 
+CELSIUS_SYMBOL = "degC"
+FAHRENHEIT_SYMBOL = "degF"
+
 # Table 3 of https://physics.nist.gov/cuu/Units/units.html. Radian and steradian are in
-# VERY_COMMON_UNITS (fewer collisions when substituting); degree Celsius is omitted.
+# VERY_COMMON_UNITS (fewer collisions when substituting). The degree Celsius has no
+# ASCII symbol of its own (C is the coulomb): text.write_temperature_scales_as_units writes °C as degC.
 SI_DERIVED_UNITS: tuple[Unit, ...] = (
     Unit("hertz", "Hz", "(second**(-1))", ("Hertz",)),
     Unit("newton", "N", "(metre*kilogram*second**(-2))", ("Newton",), ("newtons", "Newtons")),
@@ -115,7 +123,14 @@ SI_DERIVED_UNITS: tuple[Unit, ...] = (
     Unit("gray", "Gy", "(metre**2*second**(-2))", ("Gray",), ("grays", "Grays")),
     Unit("sievert", "Sv", "(metre**2*second**(-2))", ("Sievert",), ("sieverts", "Sieverts")),
     Unit("katal", "kat", "(second**(-1)*mole)", ("Katal",), ("katals", "Katals")),
+    Unit("celsius", CELSIUS_SYMBOL, "(kelvin)", ("Celsius",)),
 )
+KELVIN_AT_ZERO: Mapping[str, str] = MappingProxyType({"celsius": "27315/100", "fahrenheit": "45967/180"})
+"""Temperature scales with an offset: the kelvin at each one's zero.
+
+Added (after the unit's factor) to a temperature written in the scale alone:
+``32 °F`` is 32·5/9 + 45967/180 = 273.15 K.
+"""
 
 # Tables 6 and 7 of https://physics.nist.gov/cuu/Units/outside.html: the subset whose
 # symbols are accepted.
@@ -171,6 +186,7 @@ IMPERIAL_UNITS: tuple[Unit, ...] = (
     Unit("ounce", "oz", "(28.349523125*gram)", (), ("ounces",)),
     Unit("pound", "lb", "(0.45359237*kilogram)", (), ("pounds",)),
     Unit("stone", "st", "(6.35029318*kilogram)", (), ("stones",)),
+    Unit("fahrenheit", FAHRENHEIT_SYMBOL, "((5/9)*kelvin)", ("Fahrenheit",)),
 )
 
 AnyUnit = BaseUnit | Unit

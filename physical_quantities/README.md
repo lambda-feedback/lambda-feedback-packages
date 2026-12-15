@@ -116,9 +116,9 @@ expansion. Both are read-only.
 
 | Set | Contents |
 |---|---|
-| `SI` | The 7 base units (with the gram for mass) and 19 named derived units (hertz to katal; degree Celsius is left out). Every SI prefix from quecto to quetta can be attached. |
+| `SI` | The 7 base units (with the gram for mass) and 20 named derived units (hertz to katal, and the degree Celsius: see below). Every SI prefix from quecto to quetta can be attached. |
 | `common` | `SI`, plus the radian, the steradian and accepted non-SI units: minute, hour, day, litre, tonne, degree, electronvolt, ångström, bar, and others. |
-| `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone. |
+| `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone, and the degree Fahrenheit (see below). |
 
 Some symbols differ from the SI ones, to avoid collisions: `r` is the radian
 (`rad` is the radiation-dose unit). The ohm is `Ω` or, in plain ASCII, `O`, in
@@ -131,7 +131,7 @@ All errors derive from `QuantityError`, which is a `ValueError`, and carry
 
 | Exception | Raised when |
 |---|---|
-| `QuantityParseError` | The input can't be read as a quantity: unbalanced brackets, a dangling operator, a unit between parts of the value (`5 m/s x`), a number inside the unit (`2 m 3 s`, `1 hour 30 minutes`), a temperature in °C or °F, a number with more than 1000 digits or an exponent beyond ±1000, a unit's exponent that isn't a number or is beyond ±`MAX_UNIT_EXPONENT` (100), input longer than `MAX_INPUT_LENGTH` (10,000 characters) or too deeply nested to process, or a value SymPy can't parse. The underlying error is chained as `__cause__`. |
+| `QuantityParseError` | The input can't be read as a quantity: unbalanced brackets, a dangling operator, a unit between parts of the value (`5 m/s x`), a number inside the unit (`2 m 3 s`, `1 hour 30 minutes`), a number with more than 1000 digits or an exponent beyond ±1000, a unit's exponent that isn't a number or is beyond ±`MAX_UNIT_EXPONENT` (100), input longer than `MAX_INPUT_LENGTH` (10,000 characters) or too deeply nested to process, or a value SymPy can't parse. The underlying error is chained as `__cause__`. |
 | `DisallowedUnitError` | A `QuantityParseError`: the input spells out a unit from a unit set that isn't selected, by name, alternative spelling or plural, with or without a prefix (`10 litre`, `3 feet`, `5 °` with only `SI`). `unit` is the unit's name and `unit_sets` the sets that contain it. Symbols (`L`, `h`) aren't checked, since they are more likely variables. |
 | `UnitConversionError` | The unit can't be converted to SI base units. |
 | `QuantityParamsError` | A `QuantityParams` field is invalid. |
@@ -166,12 +166,27 @@ except QuantityError as error:
   kelvin·gram, not kilogram.
 - Bracketed groups are kept whole, so `(2 m) s` reads the whole input as a unit,
   with the `2` as a factor.
-- Temperatures are in kelvin only. Celsius and Fahrenheit raise an error,
-  because their conversions aren't proportional.
+- Degrees Celsius (`°C`, `℃`, `degC`, `deg C`, `degrees Celsius`, `celsius`,
+  LaTeX `^\circ\mathrm{C}`) and degrees Fahrenheit (the same spellings with
+  `F`; in the `imperial` set) follow usage. A temperature in one alone is an
+  absolute temperature: `20 °C` and `68 °F` are 293.15 K. In a compound unit,
+  with an exponent or with a prefix it is a temperature difference: 1 °C is
+  1 K and 1 °F is 5/9 K, so `4200 J/(kg °C)` equals `4200 J/(kg K)`. `C` and
+  `F` alone are the coulomb and the farad. The units are named `celsius` and
+  `fahrenheit` (`\mathrm{celsius}` in the unit's LaTeX).
 - A unit *symbol* from a set that isn't selected is read as letters in the
   value: with only `SI`, `5 h` is the value `5*h` with no unit (spelled-out
   names such as `hour` raise `DisallowedUnitError`). Check
   `quantity.unit is None` when a unit is required.
+- A value in polar form needs a space before its unit: `5∠30° A`, not
+  `5∠30°A` (an error) or `5.1∠0.82A` (where `A` is read as part of the angle),
+  as for any value that isn't a plain number (`2xA` has no unit). Mark degrees
+  with `°` straight after the angle: an angle unit written after a polar value
+  (`5∠30 deg A`, `5∠1 rad A`) raises `QuantityParseError`, since the angle would
+  be read in radians and the value scaled by the unit.
+  A `°` straight after a polar value's angle is the angle's, so `5∠30° C` is a
+  polar value in coulombs, not degrees Celsius.
+  A polar value is previewed in exponential form (`5 \cdot e^{i \cdot 0.82}`).
 - `QuantityParams` instances aren't hashable.
 - Legacy preprocessing (`strictness: "legacy"`, deprecated) is skipped for input
   longer than `MAX_LEGACY_LENGTH` (1,000 characters): its rewrites take time
