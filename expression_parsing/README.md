@@ -55,7 +55,8 @@ The pipeline has three steps:
    operators (`−`, `×`, `÷`, `x²`) are read as their ASCII forms.
    Polar (phasor) notation `r∠θ` is `r*exp(I*θ)`, with the angle in radians,
    or in degrees if it ends in `°` (`5∠30°`). It works whether or not
-   `complex_numbers` is set.
+   `complex_numbers` is set. In LaTeX, `parse_latex` reads
+   `r \angle \theta` (degrees with `^\circ`) as the same notation.
 
 ## Errors
 

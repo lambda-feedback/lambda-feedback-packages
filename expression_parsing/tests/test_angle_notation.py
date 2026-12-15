@@ -6,10 +6,12 @@ from sympy import Eq, I, Symbol, exp, pi, simplify, sympify
 from lambdafeedback.expression_parsing import (
     ExpressionParams,
     ExpressionParsingError,
+    LatexParseError,
     SympyParsingConfig,
     convert_angle_notation,
     is_complex_number_on_polar_form,
     parse_expression,
+    parse_latex,
 )
 
 x = Symbol("x")
@@ -122,3 +124,44 @@ def test_polar_forms_match(string):
 )
 def test_non_polar_forms_do_not_match(string):
     assert not is_complex_number_on_polar_form(string)
+
+
+class TestLatex:
+    @pytest.mark.parametrize(
+        ("latex", "text"),
+        [
+            (r"5.1\angle 0.82", "(51/10)∠(41/50)"),
+            (r"5\angle 30^\circ", "(5)∠(30)°"),
+            (r"5\angle 30^{\circ}", "(5)∠(30)°"),
+            (r"5 \angle 30\degree", "(5)∠(30)°"),
+            (r"5\angle30°", "(5)∠(30)°"),
+            (r"\frac{1}{2}\angle\frac{\pi}{4}", "(1/2)∠(pi/4)"),
+            (r"I = 5.1\angle 0.82", "I = (51/10)∠(41/50)"),
+        ],
+    )
+    def test_polar_form_is_written_with_angle_sign(self, latex, text):
+        assert parse_latex(latex, {}) == text
+
+    def test_parses_to_the_polar_value(self):
+        assert_equal(parse_latex(r"5\angle 30^\circ", {}), 5 * exp(I * pi / 6), elementary_functions=True)
+
+    def test_symbols_are_mapped_to_their_codes(self):
+        params = ExpressionParams.from_dict({"symbols": {"phi_0": {"latex": r"\phi_0", "aliases": []}}})
+        assert parse_latex(r"2\angle\phi_0", params.symbols) == "(2)∠(phi_0)"
+
+    def test_angles_is_not_angle(self):
+        assert "∠" not in parse_latex(r"2\angles 1", {})
+
+    @pytest.mark.parametrize(
+        ("latex", "message"),
+        [
+            (r"\angle 1", "needs a magnitude before it and an angle after it"),
+            (r"2\angle", "needs a magnitude before it and an angle after it"),
+            (r"2\angle^\circ", "needs a magnitude before it and an angle after it"),
+            (r"1\angle 2\angle 3", "one \\\\angle outside any brackets"),
+            (r"\frac{1\angle 2}{3}", "one \\\\angle outside any brackets"),
+        ],
+    )
+    def test_malformed_polar_form_is_reported(self, latex, message):
+        with pytest.raises(LatexParseError, match=message):
+            parse_latex(latex, {})
