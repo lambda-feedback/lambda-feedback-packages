@@ -6,6 +6,7 @@ import logging
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from functools import cached_property
 from io import StringIO
 from keyword import iskeyword
@@ -107,6 +108,75 @@ def _split_imaginary_literals(tokens: list[Any], local_dict: dict[str, Any], glo
             result += [(NUMBER, value[:-1]), (NAME, value[-1])]
         else:
             result.append((kind, value))
+    return result
+
+
+def _starts_term(token: tuple[int, str] | None) -> bool:
+    """Whether ``token`` starts a term: a number, a name or ``(``."""
+    if token is None:
+        return False
+    kind, value = token
+    return kind in (NUMBER, NAME) or (kind == OP and value == "(")
+
+
+def _term_start(tokens: list[Any]) -> int | None:
+    """Where the term ending ``tokens`` starts: a number, a name, or a bracketed group (with a function's name)."""
+    if not tokens:
+        return None
+    kind, value = tokens[-1]
+    if kind in (NUMBER, NAME):
+        return len(tokens) - 1
+    if (kind, value) != (OP, ")"):
+        return None
+    depth = 0
+    for index in range(len(tokens) - 1, -1, -1):
+        kind, value = tokens[index]
+        if kind == OP:
+            depth += {")": 1, "(": -1}.get(value, 0)
+        if depth == 0:
+            return index - 1 if index > 0 and tokens[index - 1][0] == NAME else index
+    return None
+
+
+def _percent_of(term: list[Any]) -> list[Any]:
+    """Tokens for ``term`` percent: ``Rational(37, 50)`` for the number ``74``, else ``((term)/100)``.
+
+    A number is made exact here: SymPy builds ``Rational(1, 2)`` even
+    unevaluated, so the evaluation-cost check doesn't see ``2**(50/100)``,
+    which it overestimates.
+    """
+    if len(term) == 1 and term[0][0] == NUMBER:
+        try:
+            fraction = Fraction(term[0][1].replace("_", "")) / 100
+        except ValueError:  # not a plain decimal: 0x1f, or 2j with complex_numbers
+            pass
+        else:
+            numerator, denominator = str(fraction.numerator), str(fraction.denominator)
+            return [(NAME, "Rational"), (OP, "("), (NUMBER, numerator), (OP, ","), (NUMBER, denominator), (OP, ")")]
+    return [(OP, "("), (OP, "("), *term, (OP, ")"), (OP, "/"), (NUMBER, "100"), (OP, ")")]
+
+
+def _percent_as_fraction(tokens: list[Any], local_dict: dict[str, Any], global_dict: Any) -> list[Any]:
+    """Read a ``%`` that ends a term as percent: ``74%`` is ``Rational(37, 50)``, ``(1+x)%`` is ``((1+x)/100)``.
+
+    Python reads ``%`` as modulo, so a trailing one was a syntax error. A ``%``
+    followed by a term (``7%3``, ``x%y``, ``10%(1+2)``) is still modulo. The
+    percent binds to the term right before it (see :func:`_term_start`), so
+    ``2**50%`` is ``2**Rational(1, 2)``. With no term before it, the ``%`` is
+    left for parsing to report. The tokenizer reads ``%=`` as one operator:
+    ``20%=x`` is ``20%`` then ``=``.
+    """
+    result: list[Any] = []
+    for index, (kind, value) in enumerate(tokens):
+        following = tokens[index + 1] if index + 1 < len(tokens) else None
+        is_percent = kind == OP and (value == "%=" or (value == "%" and not _starts_term(following)))
+        start = _term_start(result) if is_percent else None
+        if start is None:
+            result.append((kind, value))
+            continue
+        result[start:] = _percent_of(result[start:])
+        if value == "%=":
+            result.append((OP, "="))
     return result
 
 
@@ -255,7 +325,15 @@ class SympyParsingConfig:
         """
         # _keywords_as_names goes after auto_symbol (which leaves keywords alone, and
         # would wrap our Symbol('in') again), before the symbol splitting.
-        leading: tuple[Any, ...] = (lambda_notation, auto_symbol, _keywords_as_names, repeated_decimals, auto_number)
+        # _percent_as_fraction goes before auto_number, which would wrap the numbers it reads.
+        leading: tuple[Any, ...] = (
+            _percent_as_fraction,
+            lambda_notation,
+            auto_symbol,
+            _keywords_as_names,
+            repeated_decimals,
+            auto_number,
+        )
         # _split_imaginary_literals goes before auto_symbol, which declares the new name j or J.
         if not self.params.complex_numbers:
             leading = (_split_imaginary_literals, *leading)

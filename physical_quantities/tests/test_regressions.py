@@ -1,7 +1,7 @@
 """Regression tests for bugs carried over from the v0.1 extraction."""
 
 import pytest
-from sympy import Basic, simplify
+from sympy import Basic, Rational, simplify
 
 from lambdafeedback.physical_quantities import (
     DisallowedUnitError,
@@ -469,3 +469,14 @@ class TestMicroPrefixAfterADigit:
 
     def test_micro_after_a_name_ending_in_a_digit_is_unchanged(self):
         assert preprocess_quantity("x2μm", NATURAL) == "x2μm"
+
+
+class TestPercentInValues:
+    @pytest.mark.parametrize(
+        "expr, value, unit",
+        [("74 %", Rational(37, 50), None), ("74%", Rational(37, 50), None), ("5 % m", Rational(1, 20), "metre")],
+    )
+    def test_value(self, expr, value, unit):
+        quantity = parse(expr)
+        assert simplify(quantity.standard_values[0] - value) == 0
+        assert (quantity.unit and quantity.unit.content_string()) == unit

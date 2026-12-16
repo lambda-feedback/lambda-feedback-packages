@@ -52,7 +52,9 @@ The pipeline has three steps:
    response that stands for several answers (`{a, b}` or `±`) gives a `set`,
    and `a = b` gives an unevaluated `Equality`. Greek letter names are
    recognised inside words, so `2pir` is 2πr (and `spin` is s·π·n). Unicode
-   operators (`−`, `×`, `÷`, `x²`) are read as their ASCII forms.
+   operators (`−`, `×`, `÷`, `x²`) are read as their ASCII forms. A `%`
+   that ends a term is percent (`74%` is 37/50); between two terms it is
+   modulo (`7%3` is 1).
 
 ## Errors
 
