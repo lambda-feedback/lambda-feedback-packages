@@ -30,6 +30,7 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 
 ### Added
 
+- (since 0.3.0rc7) The `imperial` set has the US customary volumes (#25): `US_gallon` (`usgal`, exactly 3.785411784 L), `US_quart` (`usqt`), `US_pint` (`uspt`), `US_cup` (`uscup`) and `US_fluid_ounce` (`usfl_oz`), with plurals. A bare `gallon` is still the UK imperial gallon (4.54609 L). `preprocess_quantity` joins `US gallon` or `us gallon` (with a space, any of these units) into `US_gallon`. Before, `1 US gallon` was the value `1 US` in imperial gallons. A bare `cup` is not a unit.
 - DEBUG logging through module loggers (`lambdafeedback.physical_quantities.*`), with a `NullHandler` on the package logger; nothing is logged at INFO or above. See the repository README. `parse_quantity` logs the normalised text and the value/unit split.
 - `DisallowedUnitError` (see Breaking).
 - `PhysicalQuantity.base_dimension`: the dimension without the unit's factor (`5 km/h` gives `length/time`, where `dimension` is `10**3*length/((3600*time))`), and `same_dimension(a, b)` to compare two quantities' dimensions.

@@ -49,7 +49,8 @@ Either part may be missing: `parse_quantity("kg", ...)` has `value is None`, and
 and any whitespace (tabs, newlines, no-break or thin spaces) as a space.
 
 For learners' input, run `preprocess_quantity` first. It rewrites alternative
-prefix spellings such as `μ`, `µ` and `deka`, and collapses whitespace.
+prefix spellings such as `μ`, `µ` and `deka`, joins `US gallon` into
+`US_gallon`, and collapses whitespace.
 Without it, `2 µm` is read as a value with no unit.
 
 ```python
@@ -118,7 +119,7 @@ expansion. Both are read-only.
 |---|---|
 | `SI` | The 7 base units (with the gram for mass) and 19 named derived units (hertz to katal; degree Celsius is left out). Every SI prefix from quecto to quetta can be attached. |
 | `common` | `SI`, plus the radian, the steradian and accepted non-SI units: minute, hour, day, litre, tonne, degree, electronvolt, ångström, bar, and others. |
-| `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone. |
+| `imperial` | inch, foot, yard, mile, fluid ounce, gill, pint, quart, gallon, ounce, pound, stone, and the US customary volumes `US_gallon` (`usgal`), `US_quart`, `US_pint`, `US_cup` and `US_fluid_ounce`. A bare `gallon`, `pint`, `quart` or `fluid_ounce` is the UK imperial unit; `preprocess_quantity` reads `US gallon` as `US_gallon`. |
 
 Some symbols differ from the SI ones, to avoid collisions: `r` is the radian
 (`rad` is the radiation-dose unit). The ohm is `Ω` or, in plain ASCII, `O`, in
