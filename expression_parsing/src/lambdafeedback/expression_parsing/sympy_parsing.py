@@ -34,6 +34,7 @@ from sympy.utilities.exceptions import SymPyDeprecationWarning
 from ._safe_parse import MATH_NAMESPACE, TOO_DEEP_MESSAGE, check_evaluation_cost, check_input_length, safe_parse_expr
 from .conventions import apply_convention
 from .errors import ExpressionParsingError, SymbolAssumptionError
+from .numbers import starts_number
 from .params import ExpressionParams
 from .preprocessing import convert_bracket_notation, create_expression_set, split_equation
 from .substitution import (
@@ -344,7 +345,66 @@ def _unapplied_function(expr: str, symbol_dict: Mapping[str, Any]) -> str | None
     return None
 
 
+_LITERAL_PREFIX_LETTERS = frozenset("xXbBoO")
+_ASCII_DIGITS = frozenset("0123456789")
+
+
+def _extra_zeros_end(expr: str, index: int) -> int:
+    """The end of the extra leading zeros of a number starting at ``index``; ``index`` itself if it has none.
+
+    The zeros (and ``_`` separators) before another digit are extra (``007``,
+    ``0_7``), and all but the last of a run of zeros (``000``, ``00.5``).
+    """
+    if expr[index] != "0" or not starts_number(expr, index):
+        return index
+    run_end = next((end for end in range(index, len(expr)) if expr[end] not in "0_"), len(expr))
+    if expr[run_end : run_end + 1] in _ASCII_DIGITS:
+        return run_end
+    if expr[run_end - 1] == "0":
+        return run_end - 1
+    return index
+
+
+def _without_leading_zeros(expr: str) -> str:
+    """Drop a number's extra leading zeros: ``007`` is ``7`` and ``00.5`` is ``0.5``.
+
+    Python rejects an integer written with leading zeros (``007``, ``0_7``) as a
+    syntax error; a learner means the number. A float can already have them, and
+    dropping zeros never changes a value. Zeros inside a name or after a decimal
+    point (``x007``, ``1.007``) are left alone.
+    """
+    kept: list[str] = []
+    skip_to = 0
+    for index, char in enumerate(expr):
+        if index < skip_to:
+            continue
+        skip_to = _extra_zeros_end(expr, index)
+        if skip_to == index:
+            kept.append(char)
+    return "".join(kept)
+
+
+def _starts_literal_prefix(expr: str, index: int) -> bool:
+    """Whether a number starts at ``index`` with ``0`` and then ``x``, ``b`` or ``o`` (any case)."""
+    if expr[index] != "0" or expr[index + 1 : index + 2] not in _LITERAL_PREFIX_LETTERS:
+        return False
+    return starts_number(expr, index)
+
+
+def _separate_literal_prefixes(expr: str) -> str:
+    """Put a space between a number's leading ``0`` and an ``x``, ``b`` or ``o`` straight after it.
+
+    Python reads ``0xa``, ``0b11`` and ``0o7`` as hexadecimal, binary and octal
+    literals (10, 3 and 7), and ``0x-y`` as a malformed one. A learner means
+    ``0`` times a name, so ``0x-y-2z=1`` is ``0*x-y-2z=1``, and with strict
+    syntax ``0xa`` is a syntax error, like ``2xa``. A ``0`` inside a name or a
+    number (``x0x``, ``a_0x``, ``10x``, ``1.0x``) is left alone.
+    """
+    return "".join(f"{char} " if _starts_literal_prefix(expr, index) else char for index, char in enumerate(expr))
+
+
 def _parse_one(expr: str, config: SympyParsingConfig, transformations: tuple[Any, ...]) -> Basic:
+    expr = _separate_literal_prefixes(_without_leading_zeros(expr))
     if not config.params.strict_syntax:
         expr = convert_bracket_notation(expr)
     try:
