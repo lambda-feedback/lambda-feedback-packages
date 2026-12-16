@@ -937,7 +937,6 @@ class TestNumberFollowedByJ:
     def test_number_in_a_name_is_not_split_off(self):
         config = SympyParsingConfig.from_params(ExpressionParams.from_dict({"strict_syntax": False}), ("x2j",))
         assert parse_expression("x2j", config) == Symbol("x2j")
-        assert parse_expression("0x1f", config) == 31
 
     @pytest.mark.parametrize("expr", ["4j", "3i+2j+6k", "2.5J", "sin(2j)"])
     def test_is_rejected_with_strict_syntax(self, expr):
@@ -949,3 +948,71 @@ class TestNumberFollowedByJ:
     def test_is_imaginary_with_complex_numbers(self, expr, strict_syntax):
         config = parsing_params(complexNumbers=True, strict_syntax=strict_syntax)
         assert parse_expression(expr, config).has(I)
+
+
+class TestNumericLiteralPrefixes:
+    """Python reads ``0xa``, ``0b11`` and ``0o7`` as hexadecimal, binary and octal literals; a learner means ``0`` times a name."""
+
+    @pytest.mark.parametrize("simplify", [False, True])
+    @pytest.mark.parametrize("expr, literal", [("0xa", 10), ("0b11", 3), ("0o7", 7), ("0X1F", 31), ("0x1f", 31)])
+    def test_is_not_a_literal(self, expr, literal, simplify):
+        assert parse_expression(expr, parsing_params(strict_syntax=False, simplify=simplify)) != literal
+
+    @pytest.mark.parametrize("simplify", [False, True])
+    def test_is_zero_times_the_name(self, simplify):
+        config = parsing_params(strict_syntax=False, simplify=simplify)
+        assert parse_expression("0xa", config) == parse_expression("0*xa", config)
+
+    def test_malformed_literal_parses(self):
+        # The historically correct answer to y + 2z = -1; a malformed hexadecimal literal used to fail to parse.
+        config = parsing_params(strict_syntax=False, simplify=True)
+        assert parse_expression("0x-y-2z=1", config) == parse_expression("-y-2z=1", config)
+
+    @pytest.mark.parametrize("expr", ["0xa", "0b11", "0o7", "0x-y"])
+    def test_is_rejected_with_strict_syntax(self, expr):
+        with pytest.raises(ExpressionParsingError):
+            parse_expression(expr, parsing_params(strict_syntax=True))
+
+    @pytest.mark.parametrize(
+        "expr, expected",
+        [("1e5", 100000), ("1E-3", Rational(1, 1000)), ("0e1", 0), ("10x", 10 * Symbol("x")), ("1_000", 1000)],
+    )
+    def test_other_numbers_are_unchanged(self, expr, expected):
+        assert parse_expression(expr, parsing_params(strict_syntax=False, simplify=True)) == expected
+
+    @pytest.mark.parametrize("name", ["x0x", "a_0x", "b0b"])
+    def test_zero_inside_a_name_is_unchanged(self, name):
+        config = SympyParsingConfig.from_params(ExpressionParams.from_dict({"strict_syntax": False}), (name,))
+        assert parse_expression(name, config) == Symbol(name)
+
+
+class TestLeadingZeros:
+    """Python rejects an integer with leading zeros (``007``) as a syntax error; a learner means 7."""
+
+    @pytest.mark.parametrize("strict_syntax", [False, True])
+    @pytest.mark.parametrize(
+        "expr, expected",
+        [
+            ("007", 7),
+            ("0_7", 7),
+            ("05+1", 6),
+            ("00", 0),
+            ("000", 0),
+            ("007.5", Rational(15, 2)),
+            ("0.05", Rational(1, 20)),
+            ("1.007", Rational(1007, 1000)),
+            ("100", 100),
+            ("(007)", 7),
+        ],
+    )
+    def test_is_the_number(self, expr, expected, strict_syntax):
+        assert parse_expression(expr, parsing_params(strict_syntax=strict_syntax, simplify=True)) == expected
+
+    def test_before_a_name_is_zero_times_the_name(self):
+        config = parsing_params(strict_syntax=False, simplify=False)
+        assert parse_expression("00x", config) == parse_expression("0*x", config)
+
+    @pytest.mark.parametrize("name", ["x007", "a_007"])
+    def test_zeros_inside_a_name_are_unchanged(self, name):
+        config = SympyParsingConfig.from_params(ExpressionParams.from_dict({"strict_syntax": False}), (name,))
+        assert parse_expression(name, config) == Symbol(name)

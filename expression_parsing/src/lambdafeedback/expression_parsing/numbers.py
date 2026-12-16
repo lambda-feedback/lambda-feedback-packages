@@ -79,6 +79,14 @@ def plain_number_end(string: str, index: int = 0, *, signed: bool = False) -> in
     return _number_end(string, start, nonnegative=True)
 
 
+def starts_number(string: str, index: int) -> bool:
+    """Whether a number written at ``index`` would start there, not continue a name or another number."""
+    if index == 0:
+        return True
+    previous = string[index - 1]
+    return not (previous.isalnum() or previous in "_.")
+
+
 def _after_number(string: str, index: int, *, nonnegative: bool = False) -> int:
     """Past the number at ``index``, or ``index`` if there is none."""
     end = _number_end(string, index, nonnegative=nonnegative)
