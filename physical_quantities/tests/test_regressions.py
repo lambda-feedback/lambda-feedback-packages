@@ -1,7 +1,7 @@
 """Regression tests for bugs carried over from the v0.1 extraction."""
 
 import pytest
-from sympy import Basic, simplify
+from sympy import Basic, Rational, simplify
 
 from lambdafeedback.physical_quantities import (
     DisallowedUnitError,
@@ -438,6 +438,15 @@ class TestUnitsOutsideTheUnitSets:
             "10 litre",
             str(caught.value),
         )
+
+
+class TestScientificNotationWithEulersNumber:
+    @pytest.mark.parametrize("elementary_functions", [False, True])
+    @pytest.mark.parametrize("expr, expected", [("2e3 m", 2000), ("1.5e-3 kg", Rational(3, 2))])
+    def test_value_is_a_number(self, expr, expected, elementary_functions):
+        # In SI base units: 1.5e-3 kg is 3/2 grams.
+        quantity = parse(expr, QuantityParams(strictness="natural", elementary_functions=elementary_functions))
+        assert simplify(quantity.standard_values[0] - expected) == 0
 
 
 class TestMicroPrefixAfterADigit:

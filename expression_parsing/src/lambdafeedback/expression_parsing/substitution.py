@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from ._scanning import Match, replace_matches
+from .errors import ExpressionParsingError
+from .numbers import scientific_notation_spans
 from .symbol_tables import (
     ALWAYS_FUNCTIONS,
     ELEMENTARY_FUNCTIONS,
@@ -113,6 +115,29 @@ def substitute(string: str, substitutions: Sequence[Substitution]) -> str:
         else:
             index += 1
     pieces.append(string[done:])
+    return "".join(pieces)
+
+
+def substitute_outside_numbers(string: str, substitutions: Sequence[Substitution]) -> str:
+    """:func:`substitute`, leaving numbers in scientific notation as written.
+
+    Python reads ``2e3`` as 2000, so its ``e`` is not a name: not Euler's
+    number (``elementary_functions``), and not a task's symbol ``e``.
+
+    Raises :class:`ExpressionParsingError` if one has a fractional exponent
+    (``2e3.5``), which Python would read as ``2e3`` times ``.5``.
+    """
+    pieces: list[str] = []
+    done = 0
+    for start, end in scientific_notation_spans(string):
+        if string.startswith(".", end) and string[end + 1 : end + 2].isdecimal():
+            raise ExpressionParsingError(
+                f"The exponent in {string[start:end]}{string[end : end + 2]}... must be a whole number, in {string!r}.",
+                expression=string,
+            )
+        pieces += [substitute(string[done:start], substitutions), string[start:end]]
+        done = end
+    pieces.append(substitute(string[done:], substitutions))
     return "".join(pieces)
 
 
@@ -231,4 +256,4 @@ def substitute_input_symbols(expr: str, params: ExpressionParams) -> str:
         (original, "lamda" if replacement == "lambda" else replacement) for original, replacement in substitutions
     ]
 
-    return " ".join(substitute(expr, sorted_substitutions(substitutions)).split())
+    return " ".join(substitute_outside_numbers(expr, sorted_substitutions(substitutions)).split())
