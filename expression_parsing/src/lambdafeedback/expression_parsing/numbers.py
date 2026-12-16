@@ -88,6 +88,18 @@ def starts_number(string: str, index: int) -> bool:
     return not (previous.isalnum() or previous in "_.")
 
 
+def _after_number(string: str, index: int, *, nonnegative: bool = False) -> int:
+    """Past the number at ``index``, or ``index`` if there is none."""
+    end = _number_end(string, index, nonnegative=nonnegative)
+    return index if end is None else end
+
+
+def _after(string: str, index: int, *texts: str) -> int:
+    """Past the first of ``texts`` at ``index``, or ``index`` if none is there."""
+    found = next((text for text in texts if string.startswith(text, index)), "")
+    return index + len(found)
+
+
 def scientific_notation_end(string: str, index: int = 0) -> int | None:
     """Where a number in scientific notation at ``index`` ends (``2e3``, ``1.5E-3``, ``.5e+2``), if there is one.
 
@@ -121,18 +133,6 @@ def scientific_notation_spans(string: str) -> list[tuple[int, int]]:
             spans.append((index, end))
             skip_to = end
     return spans
-
-
-def _after_number(string: str, index: int, *, nonnegative: bool = False) -> int:
-    """Past the number at ``index``, or ``index`` if there is none."""
-    end = _number_end(string, index, nonnegative=nonnegative)
-    return index if end is None else end
-
-
-def _after(string: str, index: int, *texts: str) -> int:
-    """Past the first of ``texts`` at ``index``, or ``index`` if none is there."""
-    found = next((text for text in texts if string.startswith(text, index)), "")
-    return index + len(found)
 
 
 def is_number(string: str) -> bool:
