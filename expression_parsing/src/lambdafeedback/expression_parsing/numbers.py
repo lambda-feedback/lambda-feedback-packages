@@ -80,6 +80,14 @@ def plain_number_end(string: str, index: int = 0, *, signed: bool = False) -> in
     return _number_end(string, start, nonnegative=True)
 
 
+def starts_number(string: str, index: int) -> bool:
+    """Whether a number written at ``index`` would start there, not continue a name or another number."""
+    if index == 0:
+        return True
+    previous = string[index - 1]
+    return not (previous.isalnum() or previous in "_.")
+
+
 def scientific_notation_end(string: str, index: int = 0) -> int | None:
     """Where a number in scientific notation at ``index`` ends (``2e3``, ``1.5E-3``, ``.5e+2``), if there is one.
 
@@ -97,14 +105,6 @@ def scientific_notation_end(string: str, index: int = 0) -> int | None:
     return exponent_end if exponent_end > exponent_start else None
 
 
-def _starts_number(string: str, index: int) -> bool:
-    """Whether a number written at ``index`` would start there, not continue a name or another number."""
-    if index == 0:
-        return True
-    previous = string[index - 1]
-    return not (previous.isalnum() or previous in "_.")
-
-
 def scientific_notation_spans(string: str) -> list[tuple[int, int]]:
     """The ``(start, end)`` of each number in scientific notation in ``string``, in order.
 
@@ -114,7 +114,7 @@ def scientific_notation_spans(string: str) -> list[tuple[int, int]]:
     spans: list[tuple[int, int]] = []
     skip_to = 0
     for index in range(len(string)):
-        if index < skip_to or not _starts_number(string, index):
+        if index < skip_to or not starts_number(string, index):
             continue
         end = scientific_notation_end(string, index)
         if end is not None:
