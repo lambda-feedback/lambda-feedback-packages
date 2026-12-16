@@ -8,6 +8,7 @@ from lambdafeedback.expression_parsing import (
     AbsoluteValueNotationError,
     BracketNotationError,
     SympyParsingConfig,
+    normalise_unicode_operators,
     parse_expressions,
     preprocess_expression,
     sympy_to_latex,
@@ -90,8 +91,9 @@ def latex_for_value(value: ExprNode | None, params: QuantityParams) -> str | Non
         return None
     original = value.original_string()
     # Unit forms inside a called name (``s`` and ``in`` in ``sin(2)``) would split
-    # the call in the preview, though the value itself is parsed as the call.
-    calls = called_names(original)
+    # the call in the preview, though the value itself is parsed as the call. Calls
+    # written as notation count too (``½`` is ``Rational(1,2)``, ``√2`` is ``sqrt(2)``).
+    calls = called_names(normalise_unicode_operators(original))
     unit_forms = [
         form
         for form in unsplittable_names(params.unit_sets, all_forms=True)

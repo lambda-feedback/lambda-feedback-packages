@@ -21,12 +21,12 @@ from lambdafeedback.slr_parsing import GROUP_LABEL, ExprNode, SLRError, SLRParse
 from ._conversion import quantity_parsing_config, sympy_forms
 from ._latex import latex_for_unit, latex_for_value
 from ._split import split_value_and_unit
-from .data import UNIT_SETS
+from .data import SI_PREFIXES, UNIT_SETS
 from .errors import DisallowedUnitError, QuantityError, QuantityParseError
 from .params import MAX_INPUT_LENGTH, QuantityParams
 from .parser import Label, build_quantity_parser
 from .tags import QuantityTag
-from .text import disallowed_unit, mentions_celsius_or_fahrenheit, normalise_input
+from .text import disallowed_unit, normalise_input, write_temperature_scales_as_units
 
 logger = logging.getLogger(__name__)
 
@@ -185,6 +185,33 @@ class PhysicalQuantity:
         return f"PhysicalQuantity(value={value!r}, unit={unit!r})"
 
 
+_ANGLE_UNITS = ("radian", "degree", "angleminute", "anglesecond", "rad")
+"""Plane-angle units, and the rad, which after a polar value can only be meant as the radian."""
+_PREFIXED_ANGLE_UNITS = frozenset(
+    (*_ANGLE_UNITS, *(prefix.name + unit for prefix in SI_PREFIXES for unit in _ANGLE_UNITS))
+)
+_POLAR_MARKS = ("∠", "\\angle")
+
+
+def _first_unit(unit: ExprNode) -> str:
+    """The unit written first in ``unit``'s tree (``degree`` in ``degree ampere``)."""
+    node = unit
+    while node.children:
+        node = node.children[0]
+    return str(node.content)
+
+
+def _angle_unit_after_polar_value(quantity: PhysicalQuantity) -> str | None:
+    """The angle unit written straight after a polar value (``deg`` in ``5∠30 deg A``), if there is one."""
+    if quantity.value is None or quantity.unit is None:
+        return None
+    value = quantity.value.content_string()
+    if not any(mark in value for mark in _POLAR_MARKS):
+        return None
+    first = _first_unit(quantity.unit)
+    return first if first in _PREFIXED_ANGLE_UNITS else None
+
+
 def parse_quantity(expr: str, params: QuantityParams, name: str = "response") -> PhysicalQuantity:
     """Read ``expr`` as a physical quantity (value and/or unit).
 
@@ -196,7 +223,7 @@ def parse_quantity(expr: str, params: QuantityParams, name: str = "response") ->
 
     Raises :class:`QuantityParseError` if ``expr`` can't be read as a
     quantity (including a value SymPy can't parse, a number inside the unit,
-    a temperature in degrees Celsius or Fahrenheit, or input longer than
+    or input longer than
     :data:`MAX_INPUT_LENGTH`), :class:`DisallowedUnitError` (a
     :class:`QuantityParseError`) if it spells out a unit from a unit set not in
     ``params.unit_sets`` (``10 litre`` with only ``SI``), or
@@ -209,12 +236,9 @@ def parse_quantity(expr: str, params: QuantityParams, name: str = "response") ->
             expression=expr,
             name=name,
         )
-    if mentions_celsius_or_fahrenheit(expr):
-        raise QuantityParseError(
-            "Temperatures in degrees Celsius or Fahrenheit aren't supported; use kelvin.", expression=expr, name=name
-        )
     # Any whitespace (tabs, newlines, no-break and thin spaces) as one space; drop zero-width characters.
     text = normalise_input(expr, latex=params.is_latex)
+    text = write_temperature_scales_as_units(text)
     logger.debug("parse_quantity %r: normalised to %r", expr, text)
     if (disallowed := disallowed_unit(text, params.unit_sets)) is not None:
         word, unit = disallowed
@@ -232,7 +256,13 @@ def parse_quantity(expr: str, params: QuantityParams, name: str = "response") ->
         roots = parser.parse(parser.scan(text.strip()))
         if len(roots) > 1:
             raise QuantityParseError("Parsed quantity does not have a single root.")
-        return PhysicalQuantity.from_tree(name, params, roots[0], parser)
+        quantity = PhysicalQuantity.from_tree(name, params, roots[0], parser)
+        if (angle_unit := _angle_unit_after_polar_value(quantity)) is not None:
+            raise QuantityParseError(
+                f"The angle of a polar value is in radians, or in degrees with ° straight after it "
+                f"(5∠30° A), not followed by the unit {angle_unit}."
+            )
+        return quantity
     except QuantityError as exc:
         if exc.expression is None:
             exc.expression = expr

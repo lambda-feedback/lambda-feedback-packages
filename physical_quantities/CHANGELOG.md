@@ -1,6 +1,6 @@
 # Changelog: lambdafeedback-physical-quantities
 
-## 0.3.0 (unreleased; pre-release 0.3.0rc6, tag v0.3.0-rc.6)
+## 0.3.0 (unreleased; pre-release 0.3.0rc7, tag v0.3.0-rc.7)
 
 The first public release. This is a further tidy-up after the 0.2.0 extraction: the package now only does unit conversion. Package metadata (MIT licence, README, URLs) is in place for PyPI. Python 3.13 and later is supported, now that `lambdafeedback-expression-parsing` no longer depends on latex2sympy2. SymPy 1.14 or later is required (was 1.12): 1.12 predates Python 3.12, and a configuration with a declared function (`symbol_assumptions` `function`) can only be pickled from 1.14.
 
@@ -30,6 +30,11 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 
 ### Added
 
+- (since 0.3.0rc7) Degrees Celsius (#30), as the SI unit `celsius` (symbol `degC`; `C` stays the coulomb). `°C`, `° C`, `℃`, `deg C`, `degree(s) C`, `degrees Celsius`, `celsius` (and `Celsius` in natural strictness) and LaTeX `^\circ\mathrm{C}`/`^{\circ}C`/`\degree C` are read as it. Its reading follows usage: a temperature written in °C alone is absolute, so `20 °C` has the standard value 293.15 (kelvin), with a unit factor of 1. In a compound unit, with an exponent or with a prefix it is a temperature difference, the same as the kelvin: `4200 J/(kg °C)` equals `4200 J/(kg K)`. A `°` straight after a polar value's angle is still the angle's (`5∠30° C` is in coulombs). With a unit set that lacks it, `°C` raises `DisallowedUnitError`. Before, `°C` raised `QuantityParseError`, and LaTeX `20^\circ C` was silently the value 20·C with no unit.
+- (since 0.3.0rc7) Degrees Fahrenheit, in the `imperial` set, as the unit `fahrenheit` (symbol `degF`; `F` stays the farad), with the same spellings as degrees Celsius (`°F`, `℉`, `deg F`, `degrees Fahrenheit`, LaTeX `^\circ F`, ...) and the same reading: `68 °F` alone is 293.15 K (a unit factor of 5/9 and an offset), and in a compound unit it is a difference of 5/9 K. Before, `°F` and `℉` raised `QuantityParseError` (and before that rejection, `2 °F` was read as 2 degree·farad). Without the `imperial` set, `°F` raises `DisallowedUnitError`.
+- (since 0.3.0rc7) The `common` set has the pressure units atmosphere (`atm`, 101325 Pa), millimetre of mercury (`mmHg`, 133.322387415 Pa) and torr (`Torr`, 101325/760 Pa), with their plurals and the spelling `millimeter_of_mercury` (#27). `mmHg` is one unit, not milli-metre-henry-gram. Before, `1 atm` was silently an atto-metricton metre, and `760 mmHg` a millimetre henry gram.
+- (since 0.3.0rc7) A `CGS` unit set (`CGS_UNITS`): erg (`erg`), dyne (`dyn`), poise (`P`), stokes (`St`), gauss (`G`) and maxwell (`Mx`) (#26). It is opt-in (`units_string: "SI CGS"`): `QuantityParams` defaults to the new `DEFAULT_UNIT_SETS` (`SI`, `common`, `imperial`, as before), so `P` and `G` stay letters in other tasks. The gauss and the maxwell are the conventional correspondences 10⁻⁴ T and 10⁻⁸ Wb; in Gaussian units their dimensions differ. Without the set, a spelled-out name (`2 dyne`) raises `DisallowedUnitError` naming `CGS`. Before, `1 gauss` was read as gram astronomical-unit second second, `1 St` as siemens tonne, and `1 dyn` failed with "yn is a function".
+- (since 0.3.0rc7) The `imperial` set has the US customary volumes (#25): `US_gallon` (`usgal`, exactly 3.785411784 L), `US_quart` (`usqt`), `US_pint` (`uspt`), `US_cup` (`uscup`) and `US_fluid_ounce` (`usfl_oz`), with plurals. A bare `gallon` is still the UK imperial gallon (4.54609 L). `preprocess_quantity` joins `US gallon` or `us gallon` (with a space, any of these units) into `US_gallon`. Before, `1 US gallon` was the value `1 US` in imperial gallons. A bare `cup` is not a unit.
 - DEBUG logging through module loggers (`lambdafeedback.physical_quantities.*`), with a `NullHandler` on the package logger; nothing is logged at INFO or above. See the repository README. `parse_quantity` logs the normalised text and the value/unit split.
 - `DisallowedUnitError` (see Breaking).
 - `PhysicalQuantity.base_dimension`: the dimension without the unit's factor (`5 km/h` gives `length/time`, where `dimension` is `10**3*length/((3600*time))`), and `same_dimension(a, b)` to compare two quantities' dimensions.
@@ -38,10 +43,14 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 - `QuantityParamsError`, `AnyUnit` and `__version__` are exported.
 - `PhysicalQuantity` declares typed attributes (SymPy `Basic` for the SI forms) and has a readable `repr`, e.g. `PhysicalQuantity(value='5', unit='kilometre/hour')`.
 - `README.md` documents usage, parameters, unit sets, errors and known limitations.
+- A value can be in polar (phasor) form, as expression_parsing now reads it: `5.1∠0.82 A` is 5.1·exp(0.82i) amperes, and `5∠30° A` (also `5\angle 30^\circ~\mathrm{A}` with `is_latex`) has its angle in degrees. A `°` ending the angle stays in the value, it isn't read as the degree unit. An angle unit written straight after a polar value (`5∠30 deg A`, `5∠1 rad A`, also prefixed) raises `QuantityParseError`: the angle would be read in radians and the whole value scaled by the unit.
 
 ### Fixed
 
+- (since 0.3.0rc7) With `elementary_functions`, a value in scientific notation is a number: `2e3 m` is 2000 m and `1.5e-3 kg` is 1.5 g. They were read with Euler's number (`2e3` as 6e); see expression_parsing.
 - (since 0.3.0rc7) `preprocess_quantity` rewrites `μ`, `µ` and the other micro spellings straight after a number too, so `5μm` and `5μ m` read like `5km`. In natural strictness a unit glued to a number isn't split off, so neither has a unit, and `reverted_units` reports `microm`, the whole unit. Before, `5μm` reported only `m`, and `5μ m` was silently the value `5μ` in metres. `5 μm` is still 5 micrometres, and a name ending in a digit (`x2μm`) is unchanged.
+- (since 0.3.0rc7) A value written with notation that expression_parsing reads as a call, such as `½ kg` (`Rational(1,2)`), previews correctly. Unit forms inside the call (`a`, `t`, `l` in `Rational`) used to be split off, so the value failed to parse.
+- (since 0.3.0rc7) A value can be a percentage, as expression_parsing now reads it: `74 %` is 37/50 with no unit, and `5 % m` is 1/20 m. They used to fail to parse.
 - (since 0.3.0rc6) The electronvolt is exactly 1.602176634×10⁻¹⁹ J (since the 2019 SI redefinition); it was 1.60218×10⁻¹⁹ J. The atomic mass unit is 1.66053906892×10⁻²⁷ kg (CODATA 2022); it was 1.66054×10⁻²⁷ kg. With a tight tolerance, `1 eV` didn't match `1.602176634e-19 J`.
 - (since 0.3.0rc6) `stones` is recognised as the plural of `stone`. Before, `2 stones` wasn't read as a mass.
 - (since 0.3.0rc6) A bare `da` is documented and tested as a deci-are (d + a, 10 m²), not the deca prefix on its own. This is unchanged behaviour.
@@ -52,7 +61,6 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 - The comment in `data.py` said the symbols of `COMMON_UNITS` were not accepted. They always have been, and the docs now say so.
 - The value's LaTeX preview no longer splits a function call that contains unit symbols. `sin(2)` was previewed as `s \cdot in \cdot 2` and `sqrt(11)` as `\frac{1}{s} \cdot q \cdot r \cdot t \cdot 11`, while the value itself was parsed as the function call. The preview now matches the value.
 - A number inside the unit raises `QuantityParseError` ("Cannot separate the value from the unit"). Before, `2 m 3 s` gave the unit `metre 3 second`, with dimension `length*3*time`, and `1 hour 30 minutes` gave a dimension of time². Numbers in exponents (`m^2`) and the `1` of `1/s` are still accepted.
-- `°C`, `°F`, `deg C`, `℃` and `℉` raise `QuantityParseError` (temperatures are in kelvin only). Before, `2 °C` was read as 2 degree·coulomb.
 - `Ω` is recognised as the ohm's symbol in both modes, with prefixes (`2 kΩ`, `2 MΩ`). Before, strict mode only accepted `O`, and the only prefixed form in either mode was `kO`. `O` still works.
 - Any whitespace between value and unit is a separator, including tabs, newlines, no-break and thin spaces, and zero-width characters are ignored. Before, `2\xa0m` (pasted with a no-break space) was the value `2\xa0m` with no unit.
 - Natural mode scans a long run of letters in linear time. It tried every prefix of the rest of the word at each position, which is cubic, so 5000 letters took minutes.

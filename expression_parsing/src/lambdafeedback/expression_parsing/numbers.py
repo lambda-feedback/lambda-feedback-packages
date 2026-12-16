@@ -13,7 +13,8 @@ from collections.abc import Callable
 
 DEFAULT_SIGNIFICANT_FIGURES = 2
 
-_EXPONENT_MARKS = ("e", "E", "*10^", "*10**")
+_EXPONENT_LETTERS = ("e", "E")
+_EXPONENT_MARKS = (*_EXPONENT_LETTERS, "*10^", "*10**")
 # Sets, not strings: "" is in every string, and slicing past the end gives "".
 _DIGITS = frozenset("0123456789")
 _NONZERO_DIGITS = _DIGITS - {"0"}
@@ -99,6 +100,41 @@ def _after(string: str, index: int, *texts: str) -> int:
     return index + len(found)
 
 
+def scientific_notation_end(string: str, index: int = 0) -> int | None:
+    """Where a number in scientific notation at ``index`` ends (``2e3``, ``1.5E-3``, ``.5e+2``), if there is one.
+
+    A decimal (leading zeros allowed), then ``e`` or ``E``, an optional sign and
+    the digits of the exponent, with no spaces: what Python reads as one number.
+    ``2e``, ``2e^3`` and ``2e - 3`` aren't scientific notation.
+    """
+    mantissa_end = _digits_end(string, index)
+    if string.startswith(".", mantissa_end):
+        mantissa_end = _digits_end(string, mantissa_end + 1)
+    if string[index:mantissa_end] in ("", ".") or string[mantissa_end : mantissa_end + 1] not in _EXPONENT_LETTERS:
+        return None
+    exponent_start = _after(string, mantissa_end + 1, "+", "-")
+    exponent_end = _digits_end(string, exponent_start)
+    return exponent_end if exponent_end > exponent_start else None
+
+
+def scientific_notation_spans(string: str) -> list[tuple[int, int]]:
+    """The ``(start, end)`` of each number in scientific notation in ``string``, in order.
+
+    See :func:`scientific_notation_end`. A number starts where a name or
+    another number doesn't continue, so ``x2e3`` and ``a_2e3`` have none.
+    """
+    spans: list[tuple[int, int]] = []
+    skip_to = 0
+    for index in range(len(string)):
+        if index < skip_to or not starts_number(string, index):
+            continue
+        end = scientific_notation_end(string, index)
+        if end is not None:
+            spans.append((index, end))
+            skip_to = end
+    return spans
+
+
 def is_number(string: str) -> bool:
     """True if ``string`` is exactly one number (e.g. ``-1.5e3``, ``2*10^3``)."""
     return _number_end(string, 0) == len(string)
@@ -130,6 +166,19 @@ def is_complex_number_on_exponential_form(string: str) -> bool:
     if not string.startswith("I", index):
         return False
     return _after(string, index + 1, ")") == len(string)
+
+
+def is_complex_number_on_polar_form(string: str) -> bool:
+    """``r∠θ`` or ``r∠θ°`` with numbers ``r`` and ``θ`` (e.g. ``5.1∠0.82``, ``2∠-30°``)."""
+    string = "".join(string.split())
+    after_magnitude = _after_number(string, 0)
+    if after_magnitude == 0 or not string.startswith("∠", after_magnitude):
+        return False
+    angle_start = _after(string, after_magnitude + 1, "+")
+    after_angle = _after_number(string, angle_start)
+    if after_angle == angle_start:
+        return False
+    return _after(string, after_angle, "°") == len(string)
 
 
 def _bracketed_number_end(string: str, index: int) -> int | None:

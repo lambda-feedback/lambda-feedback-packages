@@ -11,7 +11,7 @@ functions such as compareExpressions.
 From git (not on PyPI yet):
 
 ```bash
-pip install "lambdafeedback-expression-parsing @ git+https://github.com/lambda-feedback/lambda-feedback-packages.git@v0.3.0-rc.6#subdirectory=expression_parsing"
+pip install "lambdafeedback-expression-parsing @ git+https://github.com/lambda-feedback/lambda-feedback-packages.git@v0.3.0-rc.7#subdirectory=expression_parsing"
 ```
 
 Install the packages it depends on (`slr_parsing`) from the same tag; see the [repository README](../README.md#install).
@@ -52,7 +52,15 @@ The pipeline has three steps:
    response that stands for several answers (`{a, b}` or `±`) gives a `set`,
    and `a = b` gives an unevaluated `Equality`. Greek letter names are
    recognised inside words, so `2pir` is 2πr (and `spin` is s·π·n). Unicode
-   operators (`−`, `×`, `÷`, `x²`) are read as their ASCII forms.
+   operators (`−`, `×`, `÷`, `x²`, `e⁻ˣ`) are read as their ASCII forms,
+   and so are roots (`√x`, `∛x`; without brackets the radicand is one number
+   or name), vulgar fractions (`½`, and `1½` as a mixed number) and `∞`.
+   A `%` that ends a term is percent (`74%` is 37/50); between two terms it
+   is modulo (`7%3` is 1).
+   Polar (phasor) notation `r∠θ` is `r*exp(I*θ)`, with the angle in radians,
+   or in degrees if it ends in `°` (`5∠30°`). It works whether or not
+   `complex_numbers` is set. In LaTeX, `parse_latex` reads
+   `r \angle \theta` (degrees with `^\circ`) as the same notation.
 
 ## Errors
 

@@ -1,7 +1,7 @@
 """Regression tests for bugs carried over from the v0.1 extraction."""
 
 import pytest
-from sympy import Basic, simplify
+from sympy import Basic, Rational, simplify
 
 from lambdafeedback.physical_quantities import (
     DisallowedUnitError,
@@ -86,12 +86,6 @@ class TestParsing:
     )
     def test_numbers_allowed_in_units(self, expr, unit):
         assert parse(expr).unit.content_string() == unit
-
-    @pytest.mark.parametrize("expr", ["2 °C", "20deg C", "5 degrees F", "3 ℃", "3 ℉"])
-    def test_celsius_and_fahrenheit_raise(self, expr):
-        # "2 °C" was read as 2 degree·coulomb.
-        with pytest.raises(QuantityParseError, match="Celsius or Fahrenheit"):
-            parse(expr)
 
     @pytest.mark.parametrize("expr", ["2 °", "10 deg", "10 degrees"])
     def test_plain_degrees_still_parse(self, expr):
@@ -440,6 +434,15 @@ class TestUnitsOutsideTheUnitSets:
         )
 
 
+class TestScientificNotationWithEulersNumber:
+    @pytest.mark.parametrize("elementary_functions", [False, True])
+    @pytest.mark.parametrize("expr, expected", [("2e3 m", 2000), ("1.5e-3 kg", Rational(3, 2))])
+    def test_value_is_a_number(self, expr, expected, elementary_functions):
+        # In SI base units: 1.5e-3 kg is 3/2 grams.
+        quantity = parse(expr, QuantityParams(strictness="natural", elementary_functions=elementary_functions))
+        assert simplify(quantity.standard_values[0] - expected) == 0
+
+
 class TestMicroPrefixAfterADigit:
     """``μ``/``µ`` straight after a number wasn't normalised, so ``5μm`` reported ``m`` and ``5μ m`` was 5μ metres."""
 
@@ -469,3 +472,206 @@ class TestMicroPrefixAfterADigit:
 
     def test_micro_after_a_name_ending_in_a_digit_is_unchanged(self):
         assert preprocess_quantity("x2μm", NATURAL) == "x2μm"
+
+
+class TestUnicodeNotationInValues:
+    """Notation that expression_parsing writes as a call (``½`` as ``Rational(1,2)``) mustn't be split by unit forms."""
+
+    @pytest.mark.parametrize(
+        "expr, latex, expected",
+        [
+            ("½ kg", r"\frac{1}{2}", 500),
+            ("2½ kg", r"\frac{1}{2} + 2", 2500),
+            ("√2 m", r"\sqrt{2}", 2**0.5),
+            ("∛8 m", r"\sqrt[3]{8}", 2),
+        ],
+    )
+    def test_value(self, expr, latex, expected):
+        params = QuantityParams.from_dict({"units_string": "SI common imperial"})
+        quantity = parse_quantity(preprocess_quantity(expr, params), params)
+        assert quantity.value_latex == latex
+        assert abs(float(quantity.standard_values[0]) - expected) < 1e-9
+
+
+class TestPercentInValues:
+    @pytest.mark.parametrize(
+        "expr, value, unit",
+        [("74 %", Rational(37, 50), None), ("74%", Rational(37, 50), None), ("5 % m", Rational(1, 20), "metre")],
+    )
+    def test_value(self, expr, value, unit):
+        quantity = parse(expr)
+        assert simplify(quantity.standard_values[0] - value) == 0
+        assert (quantity.unit and quantity.unit.content_string()) == unit
+
+
+class TestPressureUnits:
+    """The atmosphere, the millimetre of mercury and the torr (#27): ``1 atm`` was an atto-metricton metre."""
+
+    COMMON = QuantityParams(strictness="natural", unit_sets=frozenset({"SI", "common"}))
+
+    def in_pascals(self, expr):
+        return parse(expr, self.COMMON).standard_values[0] / parse("1 Pa", self.COMMON).standard_values[0]
+
+    @pytest.mark.parametrize(
+        "expr, unit",
+        [
+            ("1 atm", "atmosphere"),
+            ("1 atmosphere", "atmosphere"),
+            ("2 atmospheres", "atmosphere"),
+            ("760 mmHg", "millimetre_of_mercury"),
+            ("1 millimetre_of_mercury", "millimetre_of_mercury"),
+            ("1 millimeter_of_mercury", "millimetre_of_mercury"),
+            ("760 Torr", "torr"),
+            ("1 torr", "torr"),
+            ("3 torrs", "torr"),
+        ],
+    )
+    def test_is_read_as_the_unit(self, expr, unit):
+        quantity = parse(expr, self.COMMON)
+        assert quantity.unit.content_string() == unit
+        assert not quantity.reverted_units
+
+    @pytest.mark.parametrize(
+        "expr, pascals",
+        [
+            ("1 atm", 101325),
+            ("1 Torr", Rational(101325, 760)),
+            ("760 Torr", 101325),
+            ("1 mmHg", Rational("133.322387415")),
+            ("2 katm", 202650000),
+        ],
+    )
+    def test_value_in_pascals(self, expr, pascals):
+        assert simplify(self.in_pascals(expr) - pascals) == 0
+
+    def test_has_the_dimension_of_pressure(self):
+        assert parse("1 atm", self.COMMON).base_dimension == parse("1 Pa", self.COMMON).base_dimension
+
+    @pytest.mark.parametrize("name", ["atmosphere", "torr"])
+    def test_spelled_out_needs_the_common_set(self, name):
+        with pytest.raises(DisallowedUnitError):
+            parse(f"1 {name}", QuantityParams(strictness="natural", unit_sets=frozenset({"SI"})))
+
+
+class TestCGSUnits:
+    """The CGS units (#26), in their own opt-in ``CGS`` set so ``P`` and ``G`` stay letters in other tasks."""
+
+    CGS = QuantityParams.from_dict({"strictness": "natural", "units_string": "SI CGS"})
+
+    def in_si(self, expr, reference):
+        return parse(expr, self.CGS).standard_values[0] / parse(reference, self.CGS).standard_values[0]
+
+    @pytest.mark.parametrize(
+        "expr, unit",
+        [
+            ("1 erg", "erg"),
+            ("3 ergs", "erg"),
+            ("1 dyn", "dyne"),
+            ("2 dynes", "dyne"),
+            ("1 P", "poise"),
+            ("1 poise", "poise"),
+            ("1 cP", "centipoise"),
+            ("1 St", "stokes"),
+            ("1 stokes", "stokes"),
+            ("1 cSt", "centistokes"),
+            ("1 G", "gauss"),
+            ("1 gauss", "gauss"),
+            ("1 mG", "milligauss"),
+            ("1 Mx", "maxwell"),
+            ("2 maxwells", "maxwell"),
+        ],
+    )
+    def test_is_read_as_the_unit(self, expr, unit):
+        quantity = parse(expr, self.CGS)
+        assert quantity.unit.content_string() == unit
+        assert not quantity.reverted_units
+
+    @pytest.mark.parametrize(
+        "expr, reference, ratio",
+        [
+            ("1 erg", "1 J", Rational(1, 10**7)),
+            ("1 dyn", "1 N", Rational(1, 10**5)),
+            ("1 P", "1 Pa s", Rational(1, 10)),
+            ("1 cP", "1 mPa s", 1),
+            ("1 St", "1 m^2/s", Rational(1, 10**4)),
+            ("1 G", "1 T", Rational(1, 10**4)),
+            ("1 Mx", "1 Wb", Rational(1, 10**8)),
+        ],
+    )
+    def test_value_in_si(self, expr, reference, ratio):
+        assert simplify(self.in_si(expr, reference) - ratio) == 0
+
+    @pytest.mark.parametrize(
+        "expr, unit", [("1 Pa", "pascal"), ("1 GPa", "gigapascal"), ("1 PJ", "petajoule"), ("1 Gy", "gray")]
+    )
+    def test_si_symbols_are_unchanged(self, expr, unit):
+        assert parse(expr, self.CGS).unit.content_string() == unit
+
+    def test_is_not_a_default_set(self):
+        assert "CGS" not in QuantityParams().unit_sets
+        assert parse("2 P").unit is None  # P is still a letter
+        assert parse("1 G").unit is None
+
+    @pytest.mark.parametrize("name", ["dyne", "poise", "gauss", "erg"])
+    def test_spelled_out_needs_the_cgs_set(self, name):
+        with pytest.raises(DisallowedUnitError) as error:
+            parse(f"2 {name}")
+        assert error.value.unit_sets == ("CGS",)
+
+
+class TestUSCustomaryVolumes:
+    """US volumes (#25) have their own names: a bare ``gallon`` is still the imperial (UK) gallon."""
+
+    IMPERIAL = QuantityParams.from_dict({"strictness": "natural", "units_string": "SI common imperial"})
+
+    def read(self, expr):
+        return parse(preprocess_quantity(expr, self.IMPERIAL), self.IMPERIAL)
+
+    def in_litres(self, expr):
+        return self.read(expr).standard_values[0] / self.read("1 L").standard_values[0]
+
+    @pytest.mark.parametrize(
+        "expr, unit",
+        [
+            ("1 US_gallon", "US_gallon"),
+            ("2 US_gallons", "US_gallon"),
+            ("1 usgal", "US_gallon"),
+            ("1 US gallon", "US_gallon"),
+            ("2 US gallons", "US_gallon"),
+            ("1 us gallon", "US_gallon"),
+            ("1 US_quart", "US_quart"),
+            ("1 usqt", "US_quart"),
+            ("1 US pint", "US_pint"),
+            ("1 uspt", "US_pint"),
+            ("1 US_cup", "US_cup"),
+            ("3 US cups", "US_cup"),
+            ("1 uscup", "US_cup"),
+            ("1 US_fluid_ounce", "US_fluid_ounce"),
+            ("1 US fluid_ounce", "US_fluid_ounce"),
+            ("1 usfl_oz", "US_fluid_ounce"),
+        ],
+    )
+    def test_is_read_as_the_unit(self, expr, unit):
+        quantity = self.read(expr)
+        assert quantity.unit.content_string() == unit
+        assert not quantity.reverted_units
+        assert quantity.value.content_string() in ("1", "2", "3")
+
+    @pytest.mark.parametrize(
+        "expr, litres",
+        [
+            ("1 US_gallon", Rational("3.785411784")),
+            ("4 US_quarts", Rational("3.785411784")),
+            ("8 US_pints", Rational("3.785411784")),
+            ("16 US_cups", Rational("3.785411784")),
+            ("128 US_fluid_ounces", Rational("3.785411784")),
+            ("1 gallon", Rational("4.54609")),
+        ],
+    )
+    def test_value_in_litres(self, expr, litres):
+        assert simplify(self.in_litres(expr) - litres) == 0
+
+    def test_spelled_out_needs_the_imperial_set(self):
+        params = QuantityParams.from_dict({"strictness": "natural", "units_string": "SI common"})
+        with pytest.raises(DisallowedUnitError):
+            parse(preprocess_quantity("1 US gallon", params), params)

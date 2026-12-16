@@ -19,8 +19,10 @@ from importlib.metadata import PackageNotFoundError, version
 from ._split import MAX_UNIT_EXPONENT
 from .data import (
     ALL_UNITS,
+    CGS_UNITS,
     COMMON_UNITS,
     CONVERSION_TO_BASE_SI,
+    DEFAULT_UNIT_SETS,
     IMPERIAL_UNITS,
     SI_BASE_UNITS,
     SI_DERIVED_UNITS,
@@ -55,8 +57,10 @@ except PackageNotFoundError:  # running from a source checkout that isn't instal
 
 __all__ = [
     "ALL_UNITS",
+    "CGS_UNITS",
     "COMMON_UNITS",
     "CONVERSION_TO_BASE_SI",
+    "DEFAULT_UNIT_SETS",
     "IMPERIAL_UNITS",
     "MAX_INPUT_LENGTH",
     "MAX_LEGACY_LENGTH",

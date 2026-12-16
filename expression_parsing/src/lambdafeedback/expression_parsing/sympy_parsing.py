@@ -6,6 +6,7 @@ import logging
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from functools import cached_property
 from io import StringIO
 from keyword import iskeyword
@@ -14,7 +15,27 @@ from tokenize import TokenError, generate_tokens
 from typing import Any
 
 import sympy
-from sympy import Basic, Chi, E, Equality, Function, I, Lambda, Set, Sum, Symbol, Tuple, beta, gamma, summation, zeta
+from sympy import (
+    Basic,
+    Chi,
+    E,
+    Equality,
+    Function,
+    I,
+    Lambda,
+    Mul,
+    Rational,
+    Set,
+    Sum,
+    Symbol,
+    Tuple,
+    beta,
+    exp,
+    gamma,
+    pi,
+    summation,
+    zeta,
+)
 from sympy.parsing.sympy_parser import (
     _token_splittable,
     auto_number,
@@ -36,15 +57,15 @@ from .conventions import apply_convention
 from .errors import ExpressionParsingError, SymbolAssumptionError
 from .numbers import starts_number
 from .params import ExpressionParams
-from .preprocessing import convert_bracket_notation, create_expression_set, split_equation
+from .preprocessing import convert_angle_notation, convert_bracket_notation, create_expression_set, split_equation
 from .substitution import (
     Substitution,
     elementary_function_substitutions,
     greek_symbol_substitutions,
     sorted_substitutions,
-    substitute,
+    substitute_outside_numbers,
 )
-from .symbol_tables import EMBEDDABLE_FUNCTION_NAMES
+from .symbol_tables import EMBEDDABLE_FUNCTION_NAMES, POLAR_DEGREES, POLAR_RADIANS
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +131,75 @@ def _split_imaginary_literals(tokens: list[Any], local_dict: dict[str, Any], glo
     return result
 
 
+def _starts_term(token: tuple[int, str] | None) -> bool:
+    """Whether ``token`` starts a term: a number, a name or ``(``."""
+    if token is None:
+        return False
+    kind, value = token
+    return kind in (NUMBER, NAME) or (kind == OP and value == "(")
+
+
+def _term_start(tokens: list[Any]) -> int | None:
+    """Where the term ending ``tokens`` starts: a number, a name, or a bracketed group (with a function's name)."""
+    if not tokens:
+        return None
+    kind, value = tokens[-1]
+    if kind in (NUMBER, NAME):
+        return len(tokens) - 1
+    if (kind, value) != (OP, ")"):
+        return None
+    depth = 0
+    for index in range(len(tokens) - 1, -1, -1):
+        kind, value = tokens[index]
+        if kind == OP:
+            depth += {")": 1, "(": -1}.get(value, 0)
+        if depth == 0:
+            return index - 1 if index > 0 and tokens[index - 1][0] == NAME else index
+    return None
+
+
+def _percent_of(term: list[Any]) -> list[Any]:
+    """Tokens for ``term`` percent: ``Rational(37, 50)`` for the number ``74``, else ``((term)/100)``.
+
+    A number is made exact here: SymPy builds ``Rational(1, 2)`` even
+    unevaluated, so the evaluation-cost check doesn't see ``2**(50/100)``,
+    which it overestimates.
+    """
+    if len(term) == 1 and term[0][0] == NUMBER:
+        try:
+            fraction = Fraction(term[0][1].replace("_", "")) / 100
+        except ValueError:  # not a plain decimal: 0x1f, or 2j with complex_numbers
+            pass
+        else:
+            numerator, denominator = str(fraction.numerator), str(fraction.denominator)
+            return [(NAME, "Rational"), (OP, "("), (NUMBER, numerator), (OP, ","), (NUMBER, denominator), (OP, ")")]
+    return [(OP, "("), (OP, "("), *term, (OP, ")"), (OP, "/"), (NUMBER, "100"), (OP, ")")]
+
+
+def _percent_as_fraction(tokens: list[Any], local_dict: dict[str, Any], global_dict: Any) -> list[Any]:
+    """Read a ``%`` that ends a term as percent: ``74%`` is ``Rational(37, 50)``, ``(1+x)%`` is ``((1+x)/100)``.
+
+    Python reads ``%`` as modulo, so a trailing one was a syntax error. A ``%``
+    followed by a term (``7%3``, ``x%y``, ``10%(1+2)``) is still modulo. The
+    percent binds to the term right before it (see :func:`_term_start`), so
+    ``2**50%`` is ``2**Rational(1, 2)``. With no term before it, the ``%`` is
+    left for parsing to report. The tokenizer reads ``%=`` as one operator:
+    ``20%=x`` is ``20%`` then ``=``.
+    """
+    result: list[Any] = []
+    for index, (kind, value) in enumerate(tokens):
+        following = tokens[index + 1] if index + 1 < len(tokens) else None
+        is_percent = kind == OP and (value == "%=" or (value == "%" and not _starts_term(following)))
+        start = _term_start(result) if is_percent else None
+        if start is None:
+            result.append((kind, value))
+            continue
+        result[start:] = _percent_of(result[start:])
+        if value == "%=":
+            result.append((OP, "="))
+    return result
+
+
 def sympy_symbols(symbols: Iterable[str]) -> dict[str, Symbol]:
     """``{name: Symbol(name)}`` for use as ``parse_expr``'s ``local_dict``."""
     return {name: Symbol(name) for name in symbols}
@@ -144,6 +234,19 @@ def _has_infinite_limit(limits: Sequence[Any]) -> bool:
     return any(bound.is_infinite for limit in limits for bound in Tuple(*limit)[1:])
 
 
+def _polar_radians(magnitude: Any, angle: Any) -> Basic:
+    """``r∠θ``: ``r*exp(I*θ)``, left unevaluated like the rest of a parsed expression.
+
+    SymPy's own ``I``, whatever ``complex_numbers`` makes of the name ``I``.
+    """
+    return Mul(magnitude, exp(Mul(I, angle, evaluate=False), evaluate=False), evaluate=False)
+
+
+def _polar_degrees(magnitude: Any, angle: Any) -> Basic:
+    """``r∠θ°``: ``r*exp(I*θ*pi/180)``."""
+    return _polar_radians(magnitude, Mul(angle, pi, Rational(1, 180), evaluate=False))
+
+
 def _base_symbol_dict(params: ExpressionParams) -> dict[str, Any]:
     """Names SymPy would otherwise read as special objects, unless enabled by the parameters."""
     special: dict[str, Any] = {"beta": beta, "gamma": gamma, "zeta": zeta, "Lambda": Lambda, "Chi": Chi}
@@ -152,6 +255,8 @@ def _base_symbol_dict(params: ExpressionParams) -> dict[str, Any]:
     return {
         **special,
         "summation": _summation,
+        POLAR_RADIANS: _polar_radians,
+        POLAR_DEGREES: _polar_degrees,
         "I": I if params.complex_numbers else Symbol("I"),
         "N": Symbol("N"),
         "O": Symbol("O"),
@@ -255,7 +360,15 @@ class SympyParsingConfig:
         """
         # _keywords_as_names goes after auto_symbol (which leaves keywords alone, and
         # would wrap our Symbol('in') again), before the symbol splitting.
-        leading: tuple[Any, ...] = (lambda_notation, auto_symbol, _keywords_as_names, repeated_decimals, auto_number)
+        # _percent_as_fraction goes before auto_number, which would wrap the numbers it reads.
+        leading: tuple[Any, ...] = (
+            _percent_as_fraction,
+            lambda_notation,
+            auto_symbol,
+            _keywords_as_names,
+            repeated_decimals,
+            auto_number,
+        )
         # _split_imaginary_literals goes before auto_symbol, which declares the new name j or J.
         if not self.params.complex_numbers:
             leading = (_split_imaginary_literals, *leading)
@@ -408,6 +521,7 @@ def _parse_one(expr: str, config: SympyParsingConfig, transformations: tuple[Any
     if not config.params.strict_syntax:
         expr = convert_bracket_notation(expr)
     try:
+        expr = convert_angle_notation(expr)
         expr = _substitute_names(apply_convention(expr, config.params.convention), config)
         logger.debug("parse: convention %s and names applied: %r", config.params.convention, expr)
         parsed = _evaluate(expr, config, transformations)
@@ -428,12 +542,17 @@ def _parse_one(expr: str, config: SympyParsingConfig, transformations: tuple[Any
 
 
 def _substitute_names(expr: str, config: SympyParsingConfig) -> str:
-    """Pad unsplittable symbols and function names, and spell out Greek letters."""
-    substitutions: list[Substitution] = [(name, f" {name} ") for name in config.unsplittable_symbols]
+    """Pad unsplittable symbols and function names, and spell out Greek letters.
+
+    Numbers in scientific notation are left as written (see :func:`substitute_outside_numbers`).
+    """
+    # The polar names are padded too, so no Greek letter or function name is found inside them.
+    names = (*config.unsplittable_symbols, POLAR_RADIANS, POLAR_DEGREES)
+    substitutions: list[Substitution] = [(name, f" {name} ") for name in names]
     substitutions += greek_symbol_substitutions(expr)
     if config.params.elementary_functions:
         substitutions += elementary_function_substitutions(expr)
-    return " ".join(substitute(expr, sorted_substitutions(substitutions)).split())
+    return " ".join(substitute_outside_numbers(expr, sorted_substitutions(substitutions)).split())
 
 
 def _evaluate(expr: str, config: SympyParsingConfig, transformations: tuple[Any, ...]) -> Basic:

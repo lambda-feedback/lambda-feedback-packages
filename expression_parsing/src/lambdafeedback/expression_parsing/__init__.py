@@ -43,12 +43,14 @@ from .numbers import (
     generate_arbitrary_number_pattern_matcher,
     is_complex_number_on_cartesian_form,
     is_complex_number_on_exponential_form,
+    is_complex_number_on_polar_form,
     is_number,
     plain_number_end,
 )
 from .params import Convention, ExpressionParams, SymbolSpec, parse_symbol_assumptions
 from .preprocessing import (
     convert_absolute_notation,
+    convert_angle_notation,
     convert_bracket_notation,
     create_expression_set,
     has_matching_brackets,
@@ -100,6 +102,7 @@ __all__ = [
     "compute_relative_tolerance_from_significant_decimals",
     "convention_parser",
     "convert_absolute_notation",
+    "convert_angle_notation",
     "convert_bracket_notation",
     "create_expression_set",
     "extract_latex",
@@ -108,6 +111,7 @@ __all__ = [
     "has_matching_brackets",
     "is_complex_number_on_cartesian_form",
     "is_complex_number_on_exponential_form",
+    "is_complex_number_on_polar_form",
     "is_multiple_answers_wrapper",
     "is_number",
     "latex_symbols",

@@ -64,6 +64,7 @@ from sympy.functions.elementary.trigonometric import InverseTrigonometricFunctio
 from sympy.parsing.sympy_parser import eval_expr, evaluateFalse, stringify_expr
 
 from .errors import ExpressionParsingError
+from .symbol_tables import INTEGRAL_SIGNS
 
 # Plain Python functions (not Basic subclasses) that are part of the maths.
 _MATH_FUNCTIONS = ("sqrt", "root", "cbrt", "real_root", "diff")
@@ -191,8 +192,13 @@ def _check_code(code: str, expr: str) -> None:
             constructor = string_arguments.get(id(node))
             if not (isinstance(node.value, str) and constructor and _allowed_string(constructor, node.value)):
                 character = _unreadable_character(constructor, node.value)
+                if character in INTEGRAL_SIGNS:
+                    raise ExpressionParsingError(
+                        f"Integrals ({character}) aren't supported in {expr!r}; give the result of the integration.",
+                        expression=expr,
+                    )
                 if character is not None:
-                    # SymPy wrapped a character Python can't read (e.g. '−', '×', the '²' of 'x²').
+                    # SymPy wrapped a character Python can't read (e.g. '√' without a radicand).
                     raise ExpressionParsingError(f"Unrecognised character {character!r} in {expr!r}", expression=expr)
                 raise reject("A string or other literal")
             if constructor in _NUMBER_CONSTRUCTORS and (error := _number_size_error(node.value, expr)) is not None:

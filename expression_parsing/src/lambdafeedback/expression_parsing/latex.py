@@ -21,7 +21,7 @@ from ._scanning import CLOSING_BRACKETS, OPENING_BRACKETS, Match, find_matching_
 from .errors import LatexParseError
 from .params import SymbolSpec
 from .preprocessing import expand_plus_minus, split_equation
-from .symbol_tables import MINUS_PLUS, PLUS_MINUS
+from .symbol_tables import ANGLE_SIGN, DEGREE_SIGN, MINUS_PLUS, PLUS_MINUS
 from .sympy_parsing import UNEVALUATED_SUM
 
 # Symbol aliases are parsed with ``Symbol`` as the only name: an alias that
@@ -338,6 +338,88 @@ def _symbol_substitutions(symbols: Mapping[str, SymbolSpec]) -> dict[Any, Symbol
     return substitutions
 
 
+_ANGLE_COMMAND = "\\angle"
+_DEGREE_MARKS = ("^{\\circ}", "^\\circ", "\\degree", DEGREE_SIGN)
+
+
+def _command_positions(latex: str, command: str) -> list[int]:
+    """Where ``command`` occurs in ``latex`` as a whole command (``\\angle``, but not the start of ``\\angles``)."""
+    positions = []
+    start = latex.find(command)
+    while start != -1:
+        if latex[start + len(command) : start + len(command) + 1] not in _LETTERS:
+            positions.append(start)
+        start = latex.find(command, start + 1)
+    return positions
+
+
+def _bracket_depth(latex: str, end: int) -> int:
+    """How many brackets are open at ``end`` in ``latex``."""
+    depth = 0
+    for char in latex[:end]:
+        if char in OPENING_BRACKETS:
+            depth += 1
+        elif char in CLOSING_BRACKETS:
+            depth -= 1
+    return depth
+
+
+def _strip_degree_mark(angle: str) -> tuple[str, bool]:
+    """``angle`` without a trailing degree mark (``^\\circ``, ``\\degree``, ``°``), and whether it had one."""
+    angle = angle.rstrip()
+    mark = next((mark for mark in _DEGREE_MARKS if angle.endswith(mark)), None)
+    if mark is None:
+        return angle, False
+    return angle.removesuffix(mark), True
+
+
+def _split_polar(latex: str) -> tuple[str, str, bool] | None:
+    """Magnitude, angle and whether in degrees, for LaTeX ``r \\angle \\theta``; ``None`` without ``\\angle``.
+
+    Raises :class:`LatexParseError` unless there is one ``\\angle``, outside any brackets.
+    """
+    positions = _command_positions(latex, _ANGLE_COMMAND)
+    if not positions:
+        return None
+    if len(positions) > 1 or _bracket_depth(latex, positions[0]) != 0:
+        raise LatexParseError(
+            f"Polar form is written r \\angle \\theta, with one \\angle outside any brackets: {latex!r}",
+            expression=latex,
+        )
+    magnitude = latex[: positions[0]].strip()
+    angle, degrees = _strip_degree_mark(latex[positions[0] + len(_ANGLE_COMMAND) :])
+    if not magnitude or not angle.strip():
+        raise LatexParseError(f"\\angle needs a magnitude before it and an angle after it: {latex!r}", expression=latex)
+    return magnitude, angle, degrees
+
+
+# Function commands latex2sympy2_extended reads as the function (it misreads \csch, \sech and \coth).
+_FUNCTION_COMMANDS = frozenset({
+    "sin", "cos", "tan", "csc", "sec", "cot", "arcsin", "arccos", "arctan", "arccsc", "arcsec", "arccot",
+    "sinh", "cosh", "tanh", "arsinh", "arcosh", "artanh", "arcsinh", "arccosh", "arctanh",
+    "log", "ln", "exp", "floor", "ceil",
+})  # fmt: skip
+
+
+def _operatorname(text: str, index: int) -> Match | None:
+    """Finder for :func:`replace_matches`: ``\\operatorname{name}`` as ``\\name`` for a known function, else ``name``.
+
+    Raises :class:`LatexParseError` if the brace is missing or unclosed.
+    """
+    start = text.find("\\operatorname", index)
+    if start < 0:
+        return None
+    brace = len(text) - len(text[start + len("\\operatorname") :].lstrip())
+    error = LatexParseError(f"\\operatorname needs its name in braces, in {text!r}.", expression=text)
+    if not text.startswith("{", brace):
+        raise error
+    end = find_matching_parenthesis(text, brace, delimiters=("{", "}"))
+    if end < 0:
+        raise error
+    name = "".join(text[brace + 1 : end].split())
+    return start, end + 1, f"\\{name} " if name in _FUNCTION_COMMANDS else name
+
+
 def parse_latex(response: str, symbols: Mapping[str, SymbolSpec], simplify: bool = False) -> str:
     """Parse LaTeX into a SymPy-syntax string, mapping task symbols to their codes.
 
@@ -351,12 +433,23 @@ def parse_latex(response: str, symbols: Mapping[str, SymbolSpec], simplify: bool
     """
     check_input_length(response, LatexParseError)
     _check_nesting(response)
+    # \operatorname{f}(x) as f(x), and \operatorname{sin}(x) as \sin(x).
+    response = replace_matches(response, _operatorname)
     substitutions = _symbol_substitutions(symbols)
     expanded = _replace_command(_replace_command(response, "\\pm", PLUS_MINUS), "\\mp", MINUS_PLUS)
     responses = list(dict.fromkeys(expand_plus_minus(expanded)))
 
     def text(parsed: Any) -> str:
         return str((parsed.simplify() if simplify else parsed).subs(substitutions))
+
+    def side_text(latex: str) -> str:
+        """One expression (or equation side) as text; polar form ``r \\angle \\theta`` as ``(r)∠(θ)``."""
+        polar = _split_polar(latex)
+        if polar is None:
+            return text(_latex2sympy(latex))
+        magnitude, angle, degrees = polar
+        mark = DEGREE_SIGN if degrees else ""
+        return f"({text(_latex2sympy(magnitude))}){ANGLE_SIGN}({text(_latex2sympy(angle))}){mark}"
 
     parsed_responses = set()
     for expression in responses:
@@ -366,7 +459,10 @@ def parse_latex(response: str, symbols: Mapping[str, SymbolSpec], simplify: bool
                 # An equation is written "lhs = rhs", as parse_expression reads it, with each
                 # side parsed separately ("Eq(x, 2)" would not survive parse_expression with
                 # elementary_functions, where the E of Eq is Euler's number).
-                parsed_responses.add(" = ".join(text(_latex2sympy(side)) for side in sides))
+                parsed_responses.add(" = ".join(side_text(side) for side in sides))
+                continue
+            if _split_polar(expression) is not None:
+                parsed_responses.add(side_text(expression))
                 continue
             parsed = _latex2sympy(expression)
             # A comma-separated list ("1, 2") is several answers, like "{1, 2}" in text;
@@ -374,6 +470,8 @@ def parse_latex(response: str, symbols: Mapping[str, SymbolSpec], simplify: bool
             parsed_responses.update(text(item) for item in (parsed.args if isinstance(parsed, FiniteSet) else [parsed]))
         except RecursionError as e:
             raise LatexParseError(TOO_DEEP_MESSAGE, expression=expression) from e
+        except LatexParseError:
+            raise
         except Exception as e:
             raise LatexParseError(f"Failed to parse expression {expression!r}: {e}", expression=expression) from e
 

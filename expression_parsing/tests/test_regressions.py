@@ -7,6 +7,7 @@ import sys
 import warnings
 
 import pytest
+import sympy
 from sympy import (
     Abs,
     Eq,
@@ -329,9 +330,7 @@ class TestFunctionNames:
             preprocess_expression("2max", params, name="response"), SympyParsingConfig.from_params(params)
         ) == 2 * Symbol("max")
 
-    @pytest.mark.parametrize(
-        ("response", "function"), [("sin", "sin"), ("sin x", "sin"), ("2sqrtx", "sqrt"), ("abs", "Abs")]
-    )
+    @pytest.mark.parametrize(("response", "function"), [("sin", "sin"), ("sin x", "sin"), ("2sqrtx", "sqrt")])
     def test_function_without_brackets_says_so(self, response, function):
         params = ExpressionParams(elementary_functions=True)
         with pytest.raises(ExpressionParsingError, match=re.escape(f"{function} is a function")):
@@ -396,7 +395,7 @@ class TestNumberForms:
         assert not generate_arbitrary_number_pattern_matcher("1 2 3")("1" * 1000 + "x")
 
 
-@pytest.mark.parametrize(("response", "character"), [("√x", "√"), ("½", "½"), ("2∠x", "∠")])
+@pytest.mark.parametrize(("response", "character"), [("√", "√"), ("x⊕y", "⊕")])
 def test_unreadable_characters_are_reported_as_unrecognised(response, character):
     # They used to fail as "A string or other literal is not allowed", which the learner didn't write.
     with pytest.raises(ExpressionParsingError, match=re.escape(f"Unrecognised character {character!r}")):
@@ -1016,3 +1015,101 @@ class TestLeadingZeros:
     def test_zeros_inside_a_name_are_unchanged(self, name):
         config = SympyParsingConfig.from_params(ExpressionParams.from_dict({"strict_syntax": False}), (name,))
         assert parse_expression(name, config) == Symbol(name)
+
+
+class TestScientificNotationWithEulersNumber:
+    """With ``elementary_functions`` every ``e`` was Euler's number, so ``2e3`` was ``2*E*3`` (6e), not 2000."""
+
+    @staticmethod
+    def parse(expr, **params):
+        expression_params = ExpressionParams.from_dict({"strict_syntax": False, "simplify": True, **params})
+        preprocessed = preprocess_expression(expr, expression_params)
+        return parse_expression(preprocessed, SympyParsingConfig.from_params(expression_params))
+
+    @pytest.mark.parametrize("elementary_functions", [False, True])
+    @pytest.mark.parametrize(
+        "expr, expected",
+        [
+            ("2e3", 2000),
+            ("2E3", 2000),
+            ("2e+3", 2000),
+            ("2e03", 2000),
+            ("1.5e-3", Rational(3, 2000)),
+            ("2.e3", 2000),
+            (".5e2", 50),
+            ("3e2x", 300 * Symbol("x")),
+            ("x+2e3", Symbol("x") + 2000),
+            ("sin(1e1)", sympy.sin(10)),
+        ],
+    )
+    def test_is_a_number(self, expr, expected, elementary_functions):
+        assert self.parse(expr, elementary_functions=elementary_functions) == expected
+
+    @pytest.mark.parametrize(
+        "expr, expected",
+        [
+            ("2e", 2 * sympy.E),
+            ("e3", 3 * sympy.E),
+            ("2e^3", 2 * sympy.E**3),
+            ("2e**3", 2 * sympy.E**3),
+            ("2e - 3", 2 * sympy.E - 3),
+            ("2 e3", 6 * sympy.E),
+            ("2e-x", 2 * sympy.E - Symbol("x")),
+            ("exp(3)", sympy.E**3),
+        ],
+    )
+    def test_other_e_is_eulers_number(self, expr, expected):
+        assert self.parse(expr, elementary_functions=True) == expected
+
+    @pytest.mark.parametrize("elementary_functions", [False, True])
+    @pytest.mark.parametrize("expr", ["2e3.5", "1e-2.5"])
+    def test_exponent_must_be_an_integer(self, expr, elementary_functions):
+        # 2e3.5 was read as 2e3 * .5 = 1000.
+        with pytest.raises(ExpressionParsingError, match="exponent"):
+            self.parse(expr, elementary_functions=elementary_functions)
+
+    def test_wins_over_a_task_symbol_e(self):
+        assert self.parse("2e3", symbols={"e": {"latex": "e", "aliases": []}}) == 2000
+
+    @pytest.mark.parametrize("name", ["x2e3", "a_2e3"])
+    def test_number_inside_a_name_is_unchanged(self, name):
+        config = SympyParsingConfig.from_params(
+            ExpressionParams.from_dict({"strict_syntax": False, "elementary_functions": True}), (name,)
+        )
+        assert parse_expression(name, config) == Symbol(name)
+
+    @pytest.mark.parametrize("latex, expected", [("2E5", 200000), ("1.5e-3", Rational(3, 2000)), ("2e3", 2000)])
+    def test_latex(self, latex, expected):
+        params = ExpressionParams.from_dict({"elementary_functions": True, "simplify": True, "is_latex": True})
+        assert parse_expression(parse_latex(latex, {}), SympyParsingConfig.from_params(params)) == expected
+
+    def test_latex_power_of_e_is_eulers_number(self):
+        params = ExpressionParams.from_dict({"elementary_functions": True, "simplify": True, "is_latex": True})
+        assert (
+            parse_expression(parse_latex(r"\mathrm{e}^{3}", {}), SympyParsingConfig.from_params(params)) == sympy.E**3
+        )
+
+
+class TestScientificNotationWithConventions:
+    """The convention grammar split ``2e-3`` at its ``-``: ``a/2e-3b`` was ``a/(2e) - 3b``."""
+
+    @pytest.mark.parametrize("elementary_functions", [False, True])
+    @pytest.mark.parametrize(
+        "expr, expected",
+        [
+            ("a/2e-3b", 500 * Symbol("a") / Symbol("b")),
+            ("a/2e+3b", Symbol("a") / (2000 * Symbol("b"))),
+            ("a/2e3b", Symbol("a") / (2000 * Symbol("b"))),
+        ],
+    )
+    def test_implicit_higher_precedence(self, expr, expected, elementary_functions):
+        params = ExpressionParams.from_dict(
+            {
+                "strict_syntax": False,
+                "simplify": True,
+                "convention": "implicit_higher_precedence",
+                "elementary_functions": elementary_functions,
+            }
+        )
+        parsed = parse_expression(preprocess_expression(expr, params), SympyParsingConfig.from_params(params))
+        assert sympy.simplify(parsed - expected) == 0

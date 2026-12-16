@@ -1,6 +1,10 @@
 """Units and prefixes, and their conversion to SI base units.
 
-Remarks: kelvin is the only temperature scale; angle measures, the bel and
+Remarks: the degree Celsius (``celsius``, symbol ``degC``) and the degree
+Fahrenheit (``fahrenheit``, ``degF``, imperial) have an offset when a
+temperature is written in one alone (``20 °C`` is 293.15 K), and none in a
+compound unit (``J/(kg °C)``), where they are a temperature difference: 1 K
+and 5/9 K. Angle measures, the bel and
 the neper are all treated as dimensionless, with the radian and the
 steradian equal to 1 (so ``degree`` is ``pi/180``). The gram (not the
 kilogram) is the base unit of mass, so that SI prefixes apply uniformly.
@@ -87,8 +91,12 @@ SI_BASE_UNITS: tuple[BaseUnit, ...] = (
     BaseUnit("candela", "cd", "luminous_intensity", ("Candela",), ("candelas", "Candelas")),
 )
 
+CELSIUS_SYMBOL = "degC"
+FAHRENHEIT_SYMBOL = "degF"
+
 # Table 3 of https://physics.nist.gov/cuu/Units/units.html. Radian and steradian are in
-# VERY_COMMON_UNITS (fewer collisions when substituting); degree Celsius is omitted.
+# VERY_COMMON_UNITS (fewer collisions when substituting). The degree Celsius has no
+# ASCII symbol of its own (C is the coulomb): text.write_temperature_scales_as_units writes °C as degC.
 SI_DERIVED_UNITS: tuple[Unit, ...] = (
     Unit("hertz", "Hz", "(second**(-1))", ("Hertz",)),
     Unit("newton", "N", "(metre*kilogram*second**(-2))", ("Newton",), ("newtons", "Newtons")),
@@ -115,7 +123,14 @@ SI_DERIVED_UNITS: tuple[Unit, ...] = (
     Unit("gray", "Gy", "(metre**2*second**(-2))", ("Gray",), ("grays", "Grays")),
     Unit("sievert", "Sv", "(metre**2*second**(-2))", ("Sievert",), ("sieverts", "Sieverts")),
     Unit("katal", "kat", "(second**(-1)*mole)", ("Katal",), ("katals", "Katals")),
+    Unit("celsius", CELSIUS_SYMBOL, "(kelvin)", ("Celsius",)),
 )
+KELVIN_AT_ZERO: Mapping[str, str] = MappingProxyType({"celsius": "27315/100", "fahrenheit": "45967/180"})
+"""Temperature scales with an offset: the kelvin at each one's zero.
+
+Added (after the unit's factor) to a temperature written in the scale alone:
+``32 °F`` is 32·5/9 + 45967/180 = 273.15 K.
+"""
 
 # Tables 6 and 7 of https://physics.nist.gov/cuu/Units/outside.html: the subset whose
 # symbols are accepted.
@@ -148,6 +163,15 @@ COMMON_UNITS: tuple[Unit, ...] = (
     Unit("are", "a", "(10**2*metre**2)", (), ("ares",)),
     Unit("hectare", "ha", "(10**4*metre**2)", (), ("hectares",)),
     Unit("bar", "bar", "(10**5*pascal)", (), ("bars",)),
+    Unit("atmosphere", "atm", "(101325*pascal)", (), ("atmospheres",)),  # standard atmosphere, exact
+    Unit(
+        "millimetre_of_mercury",
+        "mmHg",
+        "(133.322387415*pascal)",  # conventional, exact by definition
+        ("millimeter_of_mercury",),
+        ("millimetres_of_mercury", "millimeters_of_mercury"),
+    ),
+    Unit("torr", "Torr", "((101325/760)*pascal)", (), ("torrs",)),
     Unit("barn", "b", "(10**(-28)*metre**2)", (), ("barns",)),
     Unit("curie", "Ci", "(3.7*10**10*becquerel)", ("Curie",), ("curies",)),
     Unit(
@@ -171,7 +195,33 @@ IMPERIAL_UNITS: tuple[Unit, ...] = (
     Unit("ounce", "oz", "(28.349523125*gram)", (), ("ounces",)),
     Unit("pound", "lb", "(0.45359237*kilogram)", (), ("pounds",)),
     Unit("stone", "st", "(6.35029318*kilogram)", (), ("stones",)),
+    # US customary volumes, from https://en.wikipedia.org/wiki/United_States_customary_units: smaller than
+    # the imperial ones of the same name, so they have their own (a bare "gallon" is the imperial gallon).
+    # The US gallon is 231 cubic inches; the others are fractions of it. "US gallon" (with a space) is
+    # joined to "US_gallon" by preprocess_quantity.
+    Unit("US_gallon", "usgal", "(0.003785411784*metre**3)", (), ("US_gallons",)),
+    Unit("US_quart", "usqt", "(0.000946352946*metre**3)", (), ("US_quarts",)),
+    Unit("US_pint", "uspt", "(0.000473176473*metre**3)", (), ("US_pints",)),
+    Unit("US_cup", "uscup", "(0.0002365882365*metre**3)", (), ("US_cups",)),
+    Unit("US_fluid_ounce", "usfl_oz", "(0.0000295735295625*metre**3)", (), ("US_fluid_ounces",)),
+    Unit("fahrenheit", FAHRENHEIT_SYMBOL, "((5/9)*kelvin)", ("Fahrenheit",)),
 )
+
+# Centimetre-gram-second units, from https://en.wikipedia.org/wiki/Centimetre%E2%80%93gram%E2%80%93second_system_of_units,
+# in their own set because the symbols P and G would otherwise read a task's P (power) or G as units.
+# The gauss and the maxwell are Gaussian electromagnetic units: their dimensions differ from the tesla's
+# and the weber's, so these are the conventional correspondences (1 G to 10^-4 T), not equalities.
+CGS_UNITS: tuple[Unit, ...] = (
+    Unit("erg", "erg", "(10**(-7)*joule)", (), ("ergs",)),
+    Unit("dyne", "dyn", "(10**(-5)*newton)", (), ("dynes",)),
+    Unit("poise", "P", "(10**(-1)*pascal*second)", (), ("poises",)),
+    Unit("stokes", "St", "(10**(-4)*metre**2/second)"),  # the plural is the same word
+    Unit("gauss", "G", "(10**(-4)*tesla)"),  # the plural is the same word
+    Unit("maxwell", "Mx", "(10**(-8)*weber)", (), ("maxwells",)),
+)
+
+US_UNIT_PREFIX = "US_"
+"""How the names of the US customary units start (``US_gallon``)."""
 
 AnyUnit = BaseUnit | Unit
 
@@ -180,11 +230,22 @@ UNIT_SETS: Mapping[str, tuple[AnyUnit, ...]] = MappingProxyType(
         "SI": (*SI_BASE_UNITS, *SI_DERIVED_UNITS),
         "common": (*SI_BASE_UNITS, *SI_DERIVED_UNITS, *COMMON_UNITS, *VERY_COMMON_UNITS),
         "imperial": IMPERIAL_UNITS,
+        "CGS": CGS_UNITS,
     }
 )
 """Named unit sets (read-only); a quantity's ``unit_sets`` choose which units are recognised."""
 
-ALL_UNITS: tuple[AnyUnit, ...] = (*SI_BASE_UNITS, *SI_DERIVED_UNITS, *COMMON_UNITS, *VERY_COMMON_UNITS, *IMPERIAL_UNITS)
+DEFAULT_UNIT_SETS = frozenset({"SI", "common", "imperial"})
+"""The unit sets recognised unless a quantity chooses others: all but ``CGS``, which is opt-in."""
+
+ALL_UNITS: tuple[AnyUnit, ...] = (
+    *SI_BASE_UNITS,
+    *SI_DERIVED_UNITS,
+    *COMMON_UNITS,
+    *VERY_COMMON_UNITS,
+    *IMPERIAL_UNITS,
+    *CGS_UNITS,
+)
 
 
 def units_in(unit_sets: frozenset[str] | set[str]) -> tuple[AnyUnit, ...]:
