@@ -132,6 +132,19 @@ def is_complex_number_on_exponential_form(string: str) -> bool:
     return _after(string, index + 1, ")") == len(string)
 
 
+def is_complex_number_on_polar_form(string: str) -> bool:
+    """``r∠θ`` or ``r∠θ°`` with numbers ``r`` and ``θ`` (e.g. ``5.1∠0.82``, ``2∠-30°``)."""
+    string = "".join(string.split())
+    after_magnitude = _after_number(string, 0)
+    if after_magnitude == 0 or not string.startswith("∠", after_magnitude):
+        return False
+    angle_start = _after(string, after_magnitude + 1, "+")
+    after_angle = _after_number(string, angle_start)
+    if after_angle == angle_start:
+        return False
+    return _after(string, after_angle, "°") == len(string)
+
+
 def _bracketed_number_end(string: str, index: int) -> int | None:
     """Past ``(number)`` at ``index``, if it is there."""
     if not string.startswith("(", index):

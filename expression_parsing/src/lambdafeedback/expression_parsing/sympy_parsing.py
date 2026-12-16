@@ -14,7 +14,27 @@ from tokenize import TokenError, generate_tokens
 from typing import Any
 
 import sympy
-from sympy import Basic, Chi, E, Equality, Function, I, Lambda, Set, Sum, Symbol, Tuple, beta, gamma, summation, zeta
+from sympy import (
+    Basic,
+    Chi,
+    E,
+    Equality,
+    Function,
+    I,
+    Lambda,
+    Mul,
+    Rational,
+    Set,
+    Sum,
+    Symbol,
+    Tuple,
+    beta,
+    exp,
+    gamma,
+    pi,
+    summation,
+    zeta,
+)
 from sympy.parsing.sympy_parser import (
     _token_splittable,
     auto_number,
@@ -36,7 +56,7 @@ from .conventions import apply_convention
 from .errors import ExpressionParsingError, SymbolAssumptionError
 from .numbers import starts_number
 from .params import ExpressionParams
-from .preprocessing import convert_bracket_notation, create_expression_set, split_equation
+from .preprocessing import convert_angle_notation, convert_bracket_notation, create_expression_set, split_equation
 from .substitution import (
     Substitution,
     elementary_function_substitutions,
@@ -44,7 +64,7 @@ from .substitution import (
     sorted_substitutions,
     substitute,
 )
-from .symbol_tables import EMBEDDABLE_FUNCTION_NAMES
+from .symbol_tables import EMBEDDABLE_FUNCTION_NAMES, POLAR_DEGREES, POLAR_RADIANS
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +164,19 @@ def _has_infinite_limit(limits: Sequence[Any]) -> bool:
     return any(bound.is_infinite for limit in limits for bound in Tuple(*limit)[1:])
 
 
+def _polar_radians(magnitude: Any, angle: Any) -> Basic:
+    """``r∠θ``: ``r*exp(I*θ)``, left unevaluated like the rest of a parsed expression.
+
+    SymPy's own ``I``, whatever ``complex_numbers`` makes of the name ``I``.
+    """
+    return Mul(magnitude, exp(Mul(I, angle, evaluate=False), evaluate=False), evaluate=False)
+
+
+def _polar_degrees(magnitude: Any, angle: Any) -> Basic:
+    """``r∠θ°``: ``r*exp(I*θ*pi/180)``."""
+    return _polar_radians(magnitude, Mul(angle, pi, Rational(1, 180), evaluate=False))
+
+
 def _base_symbol_dict(params: ExpressionParams) -> dict[str, Any]:
     """Names SymPy would otherwise read as special objects, unless enabled by the parameters."""
     special: dict[str, Any] = {"beta": beta, "gamma": gamma, "zeta": zeta, "Lambda": Lambda, "Chi": Chi}
@@ -152,6 +185,8 @@ def _base_symbol_dict(params: ExpressionParams) -> dict[str, Any]:
     return {
         **special,
         "summation": _summation,
+        POLAR_RADIANS: _polar_radians,
+        POLAR_DEGREES: _polar_degrees,
         "I": I if params.complex_numbers else Symbol("I"),
         "N": Symbol("N"),
         "O": Symbol("O"),
@@ -408,6 +443,7 @@ def _parse_one(expr: str, config: SympyParsingConfig, transformations: tuple[Any
     if not config.params.strict_syntax:
         expr = convert_bracket_notation(expr)
     try:
+        expr = convert_angle_notation(expr)
         expr = _substitute_names(apply_convention(expr, config.params.convention), config)
         logger.debug("parse: convention %s and names applied: %r", config.params.convention, expr)
         parsed = _evaluate(expr, config, transformations)
@@ -429,7 +465,9 @@ def _parse_one(expr: str, config: SympyParsingConfig, transformations: tuple[Any
 
 def _substitute_names(expr: str, config: SympyParsingConfig) -> str:
     """Pad unsplittable symbols and function names, and spell out Greek letters."""
-    substitutions: list[Substitution] = [(name, f" {name} ") for name in config.unsplittable_symbols]
+    # The polar names are padded too, so no Greek letter or function name is found inside them.
+    names = (*config.unsplittable_symbols, POLAR_RADIANS, POLAR_DEGREES)
+    substitutions: list[Substitution] = [(name, f" {name} ") for name in names]
     substitutions += greek_symbol_substitutions(expr)
     if config.params.elementary_functions:
         substitutions += elementary_function_substitutions(expr)
