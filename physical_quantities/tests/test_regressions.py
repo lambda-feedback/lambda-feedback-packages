@@ -469,3 +469,22 @@ class TestMicroPrefixAfterADigit:
 
     def test_micro_after_a_name_ending_in_a_digit_is_unchanged(self):
         assert preprocess_quantity("x2μm", NATURAL) == "x2μm"
+
+
+class TestUnicodeNotationInValues:
+    """Notation that expression_parsing writes as a call (``½`` as ``Rational(1,2)``) mustn't be split by unit forms."""
+
+    @pytest.mark.parametrize(
+        "expr, latex, expected",
+        [
+            ("½ kg", r"\frac{1}{2}", 500),
+            ("2½ kg", r"\frac{1}{2} + 2", 2500),
+            ("√2 m", r"\sqrt{2}", 2**0.5),
+            ("∛8 m", r"\sqrt[3]{8}", 2),
+        ],
+    )
+    def test_value(self, expr, latex, expected):
+        params = QuantityParams.from_dict({"units_string": "SI common imperial"})
+        quantity = parse_quantity(preprocess_quantity(expr, params), params)
+        assert quantity.value_latex == latex
+        assert abs(float(quantity.standard_values[0]) - expected) < 1e-9

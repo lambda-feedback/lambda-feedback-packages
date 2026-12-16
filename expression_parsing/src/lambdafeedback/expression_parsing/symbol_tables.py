@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -52,7 +53,7 @@ ELEMENTARY_FUNCTIONS = _with_upper_case(
 )  # fmt: skip
 """Function (and constant) names with their aliases, used when ``elementary_functions`` is enabled."""
 
-EMBEDDABLE_FUNCTION_NAMES = frozenset({"re", "im", "int", "arg", "sum", "sign", "min", "max", "sec"})
+EMBEDDABLE_FUNCTION_NAMES = frozenset({"re", "im", "int", "arg", "sum", "sign", "min", "max", "sec", "abs"})
 """Function spellings common inside ordinary words (``area``, ``time``, ``interval``, ``design``).
 
 They only count as a function when followed by ``(``, ``^`` or ``**``
@@ -142,12 +143,57 @@ UNICODE_OPERATORS: Mapping[str, str] = MappingProxyType(
         "∙": "*",  # BULLET OPERATOR
         "÷": "/",  # DIVISION SIGN
         "∕": "/",  # DIVISION SLASH
+        "⁄": "/",  # FRACTION SLASH
+        "∞": " oo ",  # INFINITY
     }
 )
 """Unicode operators (as typed on phones or pasted from documents) and their ASCII forms."""
 
 SUPERSCRIPTS: Mapping[str, str] = MappingProxyType({
     "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9",
-    "⁻": "-", "⁺": "+",
+    "⁻": "-", "⁺": "+", "⁽": "(", "⁾": ")",
+    "ᵃ": "a", "ᵇ": "b", "ᶜ": "c", "ᵈ": "d", "ᵉ": "e", "ᶠ": "f", "ᵍ": "g", "ʰ": "h", "ⁱ": "i", "ʲ": "j",
+    "ᵏ": "k", "ˡ": "l", "ᵐ": "m", "ⁿ": "n", "ᵒ": "o", "ᵖ": "p", "ʳ": "r", "ˢ": "s", "ᵗ": "t", "ᵘ": "u",
+    "ᵛ": "v", "ʷ": "w", "ˣ": "x", "ʸ": "y", "ᶻ": "z",
+    "ᴬ": "A", "ᴮ": "B", "ᴰ": "D", "ᴱ": "E", "ᴳ": "G", "ᴴ": "H", "ᴵ": "I", "ᴶ": "J", "ᴷ": "K", "ᴸ": "L",
+    "ᴹ": "M", "ᴺ": "N", "ᴼ": "O", "ᴾ": "P", "ᴿ": "R", "ᵀ": "T", "ᵁ": "U", "ⱽ": "V", "ᵂ": "W",
+    "ᵅ": " alpha ", "ᵝ": " beta ", "ᵞ": " gamma ", "ᵟ": " delta ", "ᶿ": " theta ", "ᵠ": " phi ", "ᵡ": " chi ",
 })  # fmt: skip
-"""Superscript characters; a run of them is an exponent (``x²`` is ``x**(2)``)."""
+"""Superscript characters; a run of them is an exponent (``x²`` is ``x**(2)``, ``e⁻ˣ`` is ``e**(-x)``).
+
+Unicode has no superscript ``q``, and only some capitals and Greek letters.
+"""
+
+
+@dataclass(frozen=True)
+class VulgarFraction:
+    """The value of a vulgar fraction character (``½`` is 1/2)."""
+
+    numerator: int
+    denominator: int
+
+    @property
+    def sympy_text(self) -> str:
+        """The fraction as text ``parse_expression`` reads as exactly that number: ``Rational(1,2)``."""
+        return f"Rational({self.numerator},{self.denominator})"
+
+
+VULGAR_FRACTIONS: Mapping[str, VulgarFraction] = MappingProxyType({
+    "½": VulgarFraction(1, 2), "⅓": VulgarFraction(1, 3), "⅔": VulgarFraction(2, 3), "¼": VulgarFraction(1, 4),
+    "¾": VulgarFraction(3, 4), "⅕": VulgarFraction(1, 5), "⅖": VulgarFraction(2, 5), "⅗": VulgarFraction(3, 5),
+    "⅘": VulgarFraction(4, 5), "⅙": VulgarFraction(1, 6), "⅚": VulgarFraction(5, 6), "⅐": VulgarFraction(1, 7),
+    "⅛": VulgarFraction(1, 8), "⅜": VulgarFraction(3, 8), "⅝": VulgarFraction(5, 8), "⅞": VulgarFraction(7, 8),
+    "⅑": VulgarFraction(1, 9), "⅒": VulgarFraction(1, 10), "↉": VulgarFraction(0, 3),
+})  # fmt: skip
+"""Vulgar fraction characters and their values; after a whole number, a mixed number (``1½``)."""
+
+ROOT_SIGNS: Mapping[str, tuple[str, str]] = MappingProxyType(
+    {"√": ("sqrt(", ")"), "∛": ("cbrt(", ")"), "∜": ("(", ")**Rational(1,4)")}
+)
+"""Root signs, as the text before and after their radicand (``∜x`` is ``(x)**Rational(1,4)``).
+
+Not ``root(x,4)``: with ``elementary_functions`` its ``oo`` would be read as infinity.
+"""
+
+INTEGRAL_SIGNS = frozenset("∫∬∭∮∯∰∱∲∳")
+"""Integral signs, which aren't supported; reported as such rather than as unrecognised characters."""
