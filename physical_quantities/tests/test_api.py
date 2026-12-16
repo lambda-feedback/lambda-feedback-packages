@@ -121,7 +121,7 @@ class TestData:
 
     @pytest.mark.parametrize("unit", ALL_UNITS, ids=lambda unit: unit.name)
     def test_every_unit_converts_to_si_base_units(self, unit):
-        quantity = parse_quantity(f"1 {unit.name}", QuantityParams())
+        quantity = parse_quantity(f"1 {unit.name}", QuantityParams(unit_sets=frozenset(UNIT_SETS)))
         assert quantity.unit is not None
         base_names = {base.name for base in SI_BASE_UNITS}
         assert {str(symbol) for symbol in quantity.expanded_unit.free_symbols} <= base_names

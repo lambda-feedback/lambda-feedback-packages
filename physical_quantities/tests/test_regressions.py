@@ -1,7 +1,7 @@
 """Regression tests for bugs carried over from the v0.1 extraction."""
 
 import pytest
-from sympy import Basic, simplify
+from sympy import Basic, Rational, simplify
 
 from lambdafeedback.physical_quantities import (
     DisallowedUnitError,
@@ -469,3 +469,69 @@ class TestMicroPrefixAfterADigit:
 
     def test_micro_after_a_name_ending_in_a_digit_is_unchanged(self):
         assert preprocess_quantity("x2μm", NATURAL) == "x2μm"
+
+
+class TestCGSUnits:
+    """The CGS units (#26), in their own opt-in ``CGS`` set so ``P`` and ``G`` stay letters in other tasks."""
+
+    CGS = QuantityParams.from_dict({"strictness": "natural", "units_string": "SI CGS"})
+
+    def in_si(self, expr, reference):
+        return parse(expr, self.CGS).standard_values[0] / parse(reference, self.CGS).standard_values[0]
+
+    @pytest.mark.parametrize(
+        "expr, unit",
+        [
+            ("1 erg", "erg"),
+            ("3 ergs", "erg"),
+            ("1 dyn", "dyne"),
+            ("2 dynes", "dyne"),
+            ("1 P", "poise"),
+            ("1 poise", "poise"),
+            ("1 cP", "centipoise"),
+            ("1 St", "stokes"),
+            ("1 stokes", "stokes"),
+            ("1 cSt", "centistokes"),
+            ("1 G", "gauss"),
+            ("1 gauss", "gauss"),
+            ("1 mG", "milligauss"),
+            ("1 Mx", "maxwell"),
+            ("2 maxwells", "maxwell"),
+        ],
+    )
+    def test_is_read_as_the_unit(self, expr, unit):
+        quantity = parse(expr, self.CGS)
+        assert quantity.unit.content_string() == unit
+        assert not quantity.reverted_units
+
+    @pytest.mark.parametrize(
+        "expr, reference, ratio",
+        [
+            ("1 erg", "1 J", Rational(1, 10**7)),
+            ("1 dyn", "1 N", Rational(1, 10**5)),
+            ("1 P", "1 Pa s", Rational(1, 10)),
+            ("1 cP", "1 mPa s", 1),
+            ("1 St", "1 m^2/s", Rational(1, 10**4)),
+            ("1 G", "1 T", Rational(1, 10**4)),
+            ("1 Mx", "1 Wb", Rational(1, 10**8)),
+        ],
+    )
+    def test_value_in_si(self, expr, reference, ratio):
+        assert simplify(self.in_si(expr, reference) - ratio) == 0
+
+    @pytest.mark.parametrize(
+        "expr, unit", [("1 Pa", "pascal"), ("1 GPa", "gigapascal"), ("1 PJ", "petajoule"), ("1 Gy", "gray")]
+    )
+    def test_si_symbols_are_unchanged(self, expr, unit):
+        assert parse(expr, self.CGS).unit.content_string() == unit
+
+    def test_is_not_a_default_set(self):
+        assert "CGS" not in QuantityParams().unit_sets
+        assert parse("2 P").unit is None  # P is still a letter
+        assert parse("1 G").unit is None
+
+    @pytest.mark.parametrize("name", ["dyne", "poise", "gauss", "erg"])
+    def test_spelled_out_needs_the_cgs_set(self, name):
+        with pytest.raises(DisallowedUnitError) as error:
+            parse(f"2 {name}")
+        assert error.value.unit_sets == ("CGS",)
