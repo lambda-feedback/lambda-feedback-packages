@@ -30,6 +30,7 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 
 ### Added
 
+- (since 0.3.0rc7) The `common` set has the pressure units atmosphere (`atm`, 101325 Pa), millimetre of mercury (`mmHg`, 133.322387415 Pa) and torr (`Torr`, 101325/760 Pa), with their plurals and the spelling `millimeter_of_mercury` (#27). `mmHg` is one unit, not milli-metre-henry-gram. Before, `1 atm` was silently an atto-metricton metre, and `760 mmHg` a millimetre henry gram.
 - DEBUG logging through module loggers (`lambdafeedback.physical_quantities.*`), with a `NullHandler` on the package logger; nothing is logged at INFO or above. See the repository README. `parse_quantity` logs the normalised text and the value/unit split.
 - `DisallowedUnitError` (see Breaking).
 - `PhysicalQuantity.base_dimension`: the dimension without the unit's factor (`5 km/h` gives `length/time`, where `dimension` is `10**3*length/((3600*time))`), and `same_dimension(a, b)` to compare two quantities' dimensions.

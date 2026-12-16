@@ -148,6 +148,15 @@ COMMON_UNITS: tuple[Unit, ...] = (
     Unit("are", "a", "(10**2*metre**2)", (), ("ares",)),
     Unit("hectare", "ha", "(10**4*metre**2)", (), ("hectares",)),
     Unit("bar", "bar", "(10**5*pascal)", (), ("bars",)),
+    Unit("atmosphere", "atm", "(101325*pascal)", (), ("atmospheres",)),  # standard atmosphere, exact
+    Unit(
+        "millimetre_of_mercury",
+        "mmHg",
+        "(133.322387415*pascal)",  # conventional, exact by definition
+        ("millimeter_of_mercury",),
+        ("millimetres_of_mercury", "millimeters_of_mercury"),
+    ),
+    Unit("torr", "Torr", "((101325/760)*pascal)", (), ("torrs",)),
     Unit("barn", "b", "(10**(-28)*metre**2)", (), ("barns",)),
     Unit("curie", "Ci", "(3.7*10**10*becquerel)", ("Curie",), ("curies",)),
     Unit(

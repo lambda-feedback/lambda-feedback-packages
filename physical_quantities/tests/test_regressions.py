@@ -1,7 +1,7 @@
 """Regression tests for bugs carried over from the v0.1 extraction."""
 
 import pytest
-from sympy import Basic, simplify
+from sympy import Basic, Rational, simplify
 
 from lambdafeedback.physical_quantities import (
     DisallowedUnitError,
@@ -469,3 +469,52 @@ class TestMicroPrefixAfterADigit:
 
     def test_micro_after_a_name_ending_in_a_digit_is_unchanged(self):
         assert preprocess_quantity("x2μm", NATURAL) == "x2μm"
+
+
+class TestPressureUnits:
+    """The atmosphere, the millimetre of mercury and the torr (#27): ``1 atm`` was an atto-metricton metre."""
+
+    COMMON = QuantityParams(strictness="natural", unit_sets=frozenset({"SI", "common"}))
+
+    def in_pascals(self, expr):
+        return parse(expr, self.COMMON).standard_values[0] / parse("1 Pa", self.COMMON).standard_values[0]
+
+    @pytest.mark.parametrize(
+        "expr, unit",
+        [
+            ("1 atm", "atmosphere"),
+            ("1 atmosphere", "atmosphere"),
+            ("2 atmospheres", "atmosphere"),
+            ("760 mmHg", "millimetre_of_mercury"),
+            ("1 millimetre_of_mercury", "millimetre_of_mercury"),
+            ("1 millimeter_of_mercury", "millimetre_of_mercury"),
+            ("760 Torr", "torr"),
+            ("1 torr", "torr"),
+            ("3 torrs", "torr"),
+        ],
+    )
+    def test_is_read_as_the_unit(self, expr, unit):
+        quantity = parse(expr, self.COMMON)
+        assert quantity.unit.content_string() == unit
+        assert not quantity.reverted_units
+
+    @pytest.mark.parametrize(
+        "expr, pascals",
+        [
+            ("1 atm", 101325),
+            ("1 Torr", Rational(101325, 760)),
+            ("760 Torr", 101325),
+            ("1 mmHg", Rational("133.322387415")),
+            ("2 katm", 202650000),
+        ],
+    )
+    def test_value_in_pascals(self, expr, pascals):
+        assert simplify(self.in_pascals(expr) - pascals) == 0
+
+    def test_has_the_dimension_of_pressure(self):
+        assert parse("1 atm", self.COMMON).base_dimension == parse("1 Pa", self.COMMON).base_dimension
+
+    @pytest.mark.parametrize("name", ["atmosphere", "torr"])
+    def test_spelled_out_needs_the_common_set(self, name):
+        with pytest.raises(DisallowedUnitError):
+            parse(f"1 {name}", QuantityParams(strictness="natural", unit_sets=frozenset({"SI"})))
