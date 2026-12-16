@@ -11,6 +11,7 @@ from lambdafeedback.physical_quantities import (
     RevertedUnit,
     build_quantity_parser,
     parse_quantity,
+    preprocess_quantity,
 )
 from lambdafeedback.physical_quantities._split import split_value_and_unit
 from lambdafeedback.physical_quantities.quantity import _revert_value_text
@@ -446,3 +447,34 @@ class TestScientificNotationWithEulersNumber:
         # In SI base units: 1.5e-3 kg is 3/2 grams.
         quantity = parse(expr, QuantityParams(strictness="natural", elementary_functions=elementary_functions))
         assert simplify(quantity.standard_values[0] - expected) == 0
+
+
+class TestMicroPrefixAfterADigit:
+    """``μ``/``µ`` straight after a number wasn't normalised, so ``5μm`` reported ``m`` and ``5μ m`` was 5μ metres."""
+
+    @staticmethod
+    def read(expr):
+        return parse(preprocess_quantity(expr, NATURAL))
+
+    @pytest.mark.parametrize("micro", ["μ", "µ", "𝜇"])
+    def test_glued_reads_like_other_prefixes(self, micro):
+        # A unit glued to a number isn't split off in natural strictness (5km has no unit either),
+        # but the whole unit is reported, so the learner can be told to add a space.
+        quantity, kilometre = self.read(f"5{micro}m"), self.read("5km")
+        assert quantity.unit is None and kilometre.unit is None
+        assert [unit.marked for unit in quantity.reverted_units] == ["microm"]
+        assert [unit.before for unit in quantity.reverted_units] == [unit.before for unit in kilometre.reverted_units]
+
+    @pytest.mark.parametrize("micro", ["μ", "µ"])
+    def test_spaced_from_the_unit_is_not_metres(self, micro):
+        # 5μ m was the value 5μ in metres: a wrong value with matching dimensions.
+        quantity = self.read(f"5{micro} m")
+        assert quantity.unit is None
+        assert [unit.marked for unit in quantity.reverted_units] == ["microm"]
+
+    @pytest.mark.parametrize("expr", ["5 μm", "5 µ m", "5.5 μs"])
+    def test_spaced_from_the_number_is_still_micro(self, expr):
+        assert self.read(expr).unit.content_string().startswith("micro")
+
+    def test_micro_after_a_name_ending_in_a_digit_is_unchanged(self):
+        assert preprocess_quantity("x2μm", NATURAL) == "x2μm"
