@@ -41,6 +41,7 @@ The first public release. This is a further tidy-up after the 0.2.0 extraction: 
 
 ### Fixed
 
+- (since 0.3.0rc7) `preprocess_quantity` rewrites `μ`, `µ` and the other micro spellings straight after a number too, so `5μm` and `5μ m` read like `5km`. In natural strictness a unit glued to a number isn't split off, so neither has a unit, and `reverted_units` reports `microm`, the whole unit. Before, `5μm` reported only `m`, and `5μ m` was silently the value `5μ` in metres. `5 μm` is still 5 micrometres, and a name ending in a digit (`x2μm`) is unchanged.
 - (since 0.3.0rc7) A value written with notation that expression_parsing reads as a call, such as `½ kg` (`Rational(1,2)`), previews correctly. Unit forms inside the call (`a`, `t`, `l` in `Rational`) used to be split off, so the value failed to parse.
 - (since 0.3.0rc6) The electronvolt is exactly 1.602176634×10⁻¹⁹ J (since the 2019 SI redefinition); it was 1.60218×10⁻¹⁹ J. The atomic mass unit is 1.66053906892×10⁻²⁷ kg (CODATA 2022); it was 1.66054×10⁻²⁷ kg. With a tight tolerance, `1 eV` didn't match `1.602176634e-19 J`.
 - (since 0.3.0rc6) `stones` is recognised as the plural of `stone`. Before, `2 stones` wasn't read as a mass.
